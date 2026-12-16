@@ -1,0 +1,285 @@
+{
+    "stores": [
+        {
+            "id": "st_1001",
+            "name": "วิสาหกิจชุมชนวัลลภาฟาร์ม",
+            "description": "ท่องเที่ยวเชิงเกษตร & โฮมสเตย์",
+            "category_name": "สถานที่ท่องเที่ยว",
+            "category_icon": "🏞️",
+            "owner_name": "สมชาย ใจดี",
+            "phone": "089-999-7788",
+            "lat": 15.2415,
+            "lng": 101.0254,
+            "verified_status": "pending",
+            "live_status": "offline",
+            "rating": 4.7,
+            "promo_text": null,
+            "created_at": "2026-12-08T22:50:10+07:00"
+        },
+        {
+            "id": "st_1002",
+            "name": "ช่างแอร์บริการด่วน 24 ชม.",
+            "description": "บริการช่างซ่อมบำรุงในพื้นที่",
+            "category_name": "บริการช่าง & ซ่อม",
+            "category_icon": "🛠️",
+            "owner_name": "วิชัย สุขใจ",
+            "phone": "062-111-2233",
+            "lat": 13.7563,
+            "lng": 100.5018,
+            "verified_status": "pending",
+            "live_status": "offline",
+            "rating": 4.6,
+            "promo_text": null,
+            "created_at": "2026-12-08T22:20:10+07:00"
+        },
+        {
+            "id": "st_1003",
+            "name": "ร้านก๋วยเตี๋ยวเรือโกโก้ สาขาหลัก",
+            "description": "ร้านอาหารพาร์ทเนอร์ยอดนิยม",
+            "category_name": "ร้านอาหารแท้",
+            "category_icon": "🍜",
+            "owner_name": "โกโก้ พาร์ทเนอร์",
+            "phone": "081-234-5678",
+            "lat": 13.742,
+            "lng": 100.531,
+            "verified_status": "verified",
+            "live_status": "online",
+            "rating": 4.8,
+            "promo_text": "ลด 10% เมนูแนะนำ",
+            "created_at": "2026-12-07T23:20:10+07:00"
+        },
+        {
+            "id": "st_1004",
+            "name": "มินิมาร์ทชุมชน ดินแดง",
+            "description": "สินค้าทั่วไปและของใช้ประจำวัน",
+            "category_name": "สินค้าทั่วไป",
+            "category_icon": "🛒",
+            "owner_name": "สมศรี มินิมาร์ท",
+            "phone": "081-987-6543",
+            "lat": 13.761,
+            "lng": 100.525,
+            "verified_status": "verified",
+            "live_status": "online",
+            "rating": 4.9,
+            "promo_text": null,
+            "created_at": "2026-12-06T23:20:10+07:00"
+        },
+        {
+            "id": "st_1005",
+            "name": "สปาผ่อนคลายชุมชน",
+            "description": "นวดแผนไทยและสปาเพื่อสุขภาพ",
+            "category_name": "ความงาม & สปา",
+            "category_icon": "💆",
+            "owner_name": "สุภาพร สปา",
+            "phone": "084-555-8899",
+            "lat": 13.765,
+            "lng": 100.491,
+            "verified_status": "verified",
+            "live_status": "offline",
+            "rating": 4.5,
+            "promo_text": null,
+            "created_at": "2026-12-05T23:20:10+07:00"
+        }
+    ],
+    "users": [
+        {
+            "id": "usr_1",
+            "user_code": "u_882910",
+            "full_name": "สมชาย ใจดี",
+            "email": "somchai@email.com",
+            "phone": "089-999-7788",
+            "role": "vendor",
+            "status": "active",
+            "avatar_initials": "สม",
+            "created_at": "2026-05-12T09:00:00+07:00"
+        },
+        {
+            "id": "usr_2",
+            "user_code": "u_771920",
+            "full_name": "นภา มีสุข",
+            "email": "napha.m@email.com",
+            "phone": "084-555-8899",
+            "role": "member",
+            "status": "active",
+            "avatar_initials": "นภ",
+            "created_at": "2026-06-01T14:20:00+07:00"
+        },
+        {
+            "id": "usr_3",
+            "user_code": "u_661045",
+            "full_name": "วิชัย สุขใจ",
+            "email": "wichai@email.com",
+            "phone": "062-111-2233",
+            "role": "vendor",
+            "status": "active",
+            "avatar_initials": "วิ",
+            "created_at": "2026-06-15T10:15:00+07:00"
+        },
+        {
+            "id": "usr_4",
+            "user_code": "u_559012",
+            "full_name": "มานะ ทดสอบระบบ",
+            "email": "mana.test@email.com",
+            "phone": "091-222-3344",
+            "role": "member",
+            "status": "suspended",
+            "avatar_initials": "มา",
+            "created_at": "2026-07-02T11:30:00+07:00"
+        }
+    ],
+    "live_locations": [
+        {
+            "id": "loc_1",
+            "entity_type": "store",
+            "entity_name": "ก๋วยเตี๋ยวเรือโกโก้",
+            "lat": 13.7563,
+            "lng": 100.5018,
+            "speed_kmh": 0,
+            "heading_deg": 0,
+            "accuracy_m": 12,
+            "battery_pct": 92,
+            "event_note": "เปิดสวิตช์สตรีมร้านสด • พิกัด 13.7563, 100.5018",
+            "updated_at": "2026-12-08T23:19:40+07:00"
+        },
+        {
+            "id": "loc_2",
+            "entity_type": "member",
+            "entity_name": "Member_082 (คุณสมศักดิ์)",
+            "lat": 13.748,
+            "lng": 100.512,
+            "speed_kmh": 12,
+            "heading_deg": 90,
+            "accuracy_m": 8,
+            "battery_pct": 85,
+            "event_note": "ความเร็ว 12 km\/h • มุ่งหน้าทิศตะวันออก (90°)",
+            "updated_at": "2026-12-08T23:18:10+07:00"
+        }
+    ],
+    "pin_ads": [
+        {
+            "id": "pin_1",
+            "title": "โปรโมชั่นก๋วยเตี๋ยวเรือ ลด 10%",
+            "lat": 13.7563,
+            "lng": 100.5018,
+            "radius_note": "รัศมี 5km",
+            "badge_color": "emerald",
+            "status": "active",
+            "impressions": 4520,
+            "expires_at": "2026-12-30"
+        },
+        {
+            "id": "pin_2",
+            "title": "แบนเนอร์แนะนำสวนรุกขชาติวังก้านเหลือง",
+            "lat": 15.2415,
+            "lng": 101.0254,
+            "radius_note": "แนะนำท่องเที่ยว",
+            "badge_color": "blue",
+            "status": "active",
+            "impressions": 8190,
+            "expires_at": "2026-12-31"
+        }
+    ],
+    "categories": [
+        {
+            "id": "cat_1",
+            "slug": "food-drink",
+            "name": "ร้านอาหาร & เครื่องดื่ม",
+            "icon": "🍜",
+            "color_class": "bg-amber-100 text-amber-600",
+            "store_count": 240
+        },
+        {
+            "id": "cat_2",
+            "slug": "minimart",
+            "name": "สินค้าทั่วไป & มินิมาร์ท",
+            "icon": "🛒",
+            "color_class": "bg-blue-100 text-blue-600",
+            "store_count": 150
+        },
+        {
+            "id": "cat_3",
+            "slug": "tourism",
+            "name": "จุดน่าสนใจ & ท่องเที่ยว",
+            "icon": "🏞️",
+            "color_class": "bg-emerald-100 text-emerald-600",
+            "store_count": 95
+        },
+        {
+            "id": "cat_4",
+            "slug": "repair-service",
+            "name": "บริการช่าง & ซ่อมบำรุง",
+            "icon": "🛠️",
+            "color_class": "bg-purple-100 text-purple-600",
+            "store_count": 80
+        }
+    ],
+    "reviews": [
+        {
+            "id": "rev_1",
+            "store_name": "ร้านก๋วยเตี๋ยวเรือโกโก้",
+            "reviewer_name": "คุณนภา",
+            "rating": 5,
+            "comment": "ก๋วยเตี๋ยวอร่อยมาก สตรีมพิกัดแม่นยำ ตามไปซื้อถึงรถเคลื่อนที่ได้ถูกจุดเลยค่ะ",
+            "status": "published",
+            "created_at": "2026-12-08T23:10:10+07:00"
+        },
+        {
+            "id": "rev_2",
+            "store_name": "มินิมาร์ทชุมชน ดินแดง",
+            "reviewer_name": "คุณสมศักดิ์",
+            "rating": 5,
+            "comment": "ของครบ ราคาเป็นมิตร ส่งไวในชุมชนครับ",
+            "status": "published",
+            "created_at": "2026-12-08T21:50:10+07:00"
+        }
+    ],
+    "promotions": [
+        {
+            "id": "prm_1",
+            "code": "GOGO2026",
+            "title": "ส่วนลด 10% สำหรับสั่งซื้ออาหารพาร์ทเนอร์",
+            "discount_text": "ลด 10%",
+            "used_count": 1240,
+            "max_quota": 2000,
+            "status": "active"
+        }
+    ],
+    "reports": [
+        {
+            "id": "rep_1",
+            "target_title": "หมุดป้ายโฆษณา \"ร้านซ่อมรถหลอก\"",
+            "reporter_name": "Member_391",
+            "reason": "หมุดตำแหน่งไม่ตรงจริง \/ หมุดหลอกลวง",
+            "severity": "high",
+            "status": "open",
+            "created_at": "2026-12-08T23:05:10+07:00"
+        },
+        {
+            "id": "rep_2",
+            "target_title": "ร้านค้า \"โปรโมชั่นปลอม 99%\"",
+            "reporter_name": "Member_104",
+            "reason": "ราคาไม่ตรงตามที่แจ้งและพิกัดอยู่กลางแม่น้ำ",
+            "severity": "high",
+            "status": "open",
+            "created_at": "2026-12-08T22:40:10+07:00"
+        }
+    ],
+    "audit_logs": [
+        {
+            "id": "log_1",
+            "actor": "Super Admin",
+            "action": "อนุมัติตรา Verified ร้านค้า 'ร้านก๋วยเตี๋ยวเรือโกโก้ สาขาหลัก'",
+            "ip_address": "127.0.0.1",
+            "result": "SUCCESS",
+            "created_at": "2026-12-08T23:05:10+07:00"
+        },
+        {
+            "id": "log_2",
+            "actor": "Admin_System",
+            "action": "อัปเดตสวิตช์สถานะสตรีมพิกัดสด",
+            "ip_address": "127.0.0.1",
+            "result": "SUCCESS",
+            "created_at": "2026-12-08T22:50:10+07:00"
+        }
+    ]
+}

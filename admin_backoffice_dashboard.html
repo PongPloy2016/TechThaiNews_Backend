@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gold Gold Help BeCare - Back Office Admin Dashboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Prompt & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Prompt', 'Inter', sans-serif;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Leaflet Custom Pin Markers */
+    .custom-store-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s ease;
+    }
+
+    .custom-store-pin:hover {
+      transform: scale(1.15);
+      z-index: 1000 !important;
+    }
+
+    .pin-online {
+      border: 3px solid #10b981;
+      background: #ffffff;
+    }
+
+    .pin-member {
+      border: 3px solid #3b82f6;
+      background: #ffffff;
+    }
+
+    .pin-offline {
+      border: 3px solid #ef4444;
+      background: #ffffff;
+    }
+
+    .pulse-green {
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse-green 1.8s infinite;
+    }
+
+    @keyframes pulse-green {
+      0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      }
+
+      70% {
+        box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+      }
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-emerald-500 selection:text-white">
+
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="w-64 bg-slate-900 text-white flex flex-col justify-between flex-shrink-0 z-20 shadow-xl">
+      <div>
+        <!-- Sidebar Header / Logo -->
+        <div class="h-16 flex items-center px-5 border-b border-slate-800 justify-between">
+          <div class="flex items-center space-x-2.5">
+            <div
+              class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/30">
+              <span class="text-lg">🛡️</span>
+            </div>
+            <div>
+              <h1 class="text-sm font-bold text-white tracking-wide leading-tight">Gold Gold Help</h1>
+              <p class="text-[11px] text-emerald-400 font-medium">BeCare Back Office</p>
+            </div>
+          </div>
+          <span
+            class="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full border border-slate-700">v3.0</span>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="mt-4 px-3 space-y-1" id="sidebarMenu">
+          <button onclick="switchView('dashboard', '📊 แผงควบคุมหลัก & การติดตามชุมชนสด')" id="nav-dashboard"
+            class="nav-btn w-full text-left flex items-center px-3 py-2.5 text-xs font-semibold bg-emerald-600 rounded-xl text-white shadow-md shadow-emerald-600/20 transition-all">
+            <span class="mr-3 text-base">📊</span> แผงควบคุมหลัก (Dashboard)
+          </button>
+          <button onclick="switchView('users', '👥 จัดการบัญชีผู้ใช้งาน')" id="nav-users"
+            class="nav-btn w-full text-left flex items-center px-3 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white rounded-xl transition-all">
+            <span class="mr-3 text-base">👥</span> จัดการบัญชีผู้ใช้งาน
+          </button>
+          <button onclick="switchView('stores', '🏪 จัดการร้านค้า & Verified')" id="nav-stores"
+            class="nav-btn w-full text-left flex items-center px-3 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white rounded-xl transition-all">
+            <span class="mr-3 text-base">🏪</span> จัดการร้านค้า & Verified
+            <span
+              class="ml-auto bg-amber-500/20 text-amber-400 text-[10px] px-2 py-0.5 rounded-full border border-amber-500/30 font-bold">18</span>
+          </button>
+          <button onclick="switchView('pins', '📍 จัดการหมุดพิกัด & โฆษณา')" id="nav-pins"
+            class="nav-btn w-full text-left flex items-center px-3 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white rounded-xl transition-all">
+            <span class="mr-3 text-base">📍</span> จัดการหมุดพิกัด & โฆษณา
+          </button>
+          <button onclick="switchView('categories', '🏷️ หมวดหมู่สินค้า & บริการ')" id="nav-categories"
+            class="nav-btn w-full text-left flex items-center px-3 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white rounded-xl transition-all">
+            <span class="mr-3 text-base">🏷️</span> หมวดหมู่สินค้า & บริการ
+          </button>
+          <button onclick="switchView('reviews', '⭐ รีวิวและคะแนนร้านค้า')" id="nav-reviews"
+            class="nav-btn w-full text-left flex items-center px-3 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white rounded-xl transition-all">
+            <span class="mr-3 text-base">⭐</span> รีวิวและคะแนนร้านค้า
+          </button>
+          <button onclick="switchView('promotions', '📢 จัดการโปรโมชั่น')" id="nav-promotions"
+            class="nav-btn w-full text-left flex items-center px-3 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white rounded-xl transition-all">
+            <span class="mr-3 text-base">📢</span> จัดการโปรโมชั่น
+          </button>
+          <button onclick="switchView('reports', '🚨 เรื่องร้องเรียน & หมุดหลอก')" id="nav-reports"
+            class="nav-btn w-full text-left flex items-center px-3 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white rounded-xl transition-all">
+            <span class="mr-3 text-base">🚨</span> เรื่องร้องเรียน & หมุดหลอก
+            <span
+              class="ml-auto bg-rose-500/20 text-rose-400 text-[10px] px-2 py-0.5 rounded-full border border-rose-500/30 font-bold">5</span>
+          </button>
+          <button onclick="switchView('settings', '⚙️ ตั้งค่าระบบ & API Keys')" id="nav-settings"
+            class="nav-btn w-full text-left flex items-center px-3 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white rounded-xl transition-all">
+            <span class="mr-3 text-base">⚙️</span> ตั้งค่าระบบ & API Keys
+          </button>
+          <button onclick="switchView('audit', '📜 บันทึกการทำงาน (Audit Logs)')" id="nav-audit"
+            class="nav-btn w-full text-left flex items-center px-3 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white rounded-xl transition-all">
+            <span class="mr-3 text-base">📜</span> บันทึกการทำงาน (Audit Logs)
+          </button>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer Profile -->
+      <div class="p-4 border-t border-slate-800 bg-slate-950/50">
+        <div class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center border-2 border-emerald-500">
+            <span class="text-sm">👑</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-semibold text-white truncate">Super Admin</p>
+            <p class="text-[10px] text-slate-400 truncate">admin@becare.go.th</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+      <!-- TOP NAVBAR -->
+      <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between shadow-sm z-10">
+        <!-- Dynamic Title & Search -->
+        <div class="flex items-center space-x-4">
+          <h2 id="currentNavTitle" class="text-sm font-bold text-slate-800 hidden md:block">📊 แผงควบคุมหลัก (Dashboard)
+          </h2>
+          <div class="w-64 sm:w-80 relative">
+            <span
+              class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-sm">🔍</span>
+            <input id="searchInput" type="text" placeholder="ค้นหาผู้ใช้, ร้านค้า, พิกัด..."
+              class="w-full text-xs bg-slate-50 rounded-xl pl-9 pr-4 py-2 border border-slate-200 outline-none focus:bg-white focus:ring-2 focus:ring-emerald-500 transition-all">
+          </div>
+        </div>
+
+        <!-- Header Action Controls -->
+        <div class="flex items-center space-x-4">
+          <!-- Live System Status Pill -->
+          <div
+            class="hidden sm:flex items-center space-x-2 bg-emerald-50 text-emerald-700 border border-emerald-200/60 px-3 py-1 rounded-full text-xs font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-green"></span>
+            <span>Supabase Realtime: Online</span>
+          </div>
+
+          <!-- Notification Bell -->
+          <button onclick="showToast('🔔 มีการแจ้งเตือนใหม่ 3 รายการรอการตรวจสอบ')"
+            class="relative p-2 text-slate-500 hover:text-emerald-600 hover:bg-slate-100 rounded-xl transition-all">
+            <span class="text-lg">🔔</span>
+            <span
+              class="absolute top-1.5 right-1.5 w-4 h-4 bg-rose-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-white">3</span>
+          </button>
+
+          <div class="h-6 w-px bg-slate-200"></div>
+
+          <!-- User Profile Dropdown Badge -->
+          <div class="flex items-center space-x-3 cursor-pointer">
+            <div class="text-right hidden sm:block">
+              <p class="text-xs font-bold text-slate-800">ผู้ดูแลระบบสูงสุด</p>
+              <p class="text-[10px] text-emerald-600 font-semibold">● สิทธิ์ควบคุมทั้งหมด</p>
+            </div>
+            <div
+              class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-md">
+              AD
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- DASHBOARD CONTENT SCROLLABLE AREA -->
+      <main class="flex-1 overflow-y-auto p-6">
+
+        <!-- ========================================== -->
+        <!-- VIEW 1: DASHBOARD VIEW                     -->
+        <!-- ========================================== -->
+        <div id="view-dashboard" class="view-section active space-y-6">
+          <!-- PAGE TITLE & BREADCRUMB -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">📊 แผงควบคุมหลัก & การติดตามชุมชนสด</h2>
+              <p class="text-xs text-slate-500">Real-time Community & Mobile Vendor Monitoring Dashboard</p>
+            </div>
+            <div class="flex items-center space-x-2">
+              <button onclick="refreshData()"
+                class="bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 shadow-sm flex items-center space-x-1.5 transition-all">
+                <span>🔄</span> <span>รีเฟรชข้อมูล</span>
+              </button>
+              <button onclick="switchView('stores', '🏪 จัดการร้านค้า & Verified')"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-md shadow-emerald-600/20 flex items-center space-x-1.5 transition-all">
+                <span>➕</span> <span>ลงทะเบียนร้านค้าใหม่</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 KPI SUMMARY CARDS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Card 1: Total Users -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500">สมาชิกทั้งหมด</span>
+                <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-base">👥
+                </div>
+              </div>
+              <h3 id="statTotalUsers" class="text-2xl font-bold text-slate-900 mt-2">12,450 <span
+                  class="text-xs font-normal text-slate-500">บัญชี</span></h3>
+              <div class="mt-2 flex items-center text-[11px] text-emerald-600 font-medium">
+                <span>▲ +12% เดือนนี้</span>
+                <span class="text-slate-400 mx-1">•</span>
+                <span class="text-slate-500">กำลังเติบโต</span>
+              </div>
+            </div>
+
+            <!-- Card 2: Active Stores -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500">ร้านเปิดให้บริการสด</span>
+                <div
+                  class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base">
+                  🟢</div>
+              </div>
+              <h3 id="statActiveStores" class="text-2xl font-bold text-emerald-600 mt-2">480 <span
+                  class="text-xs font-normal text-slate-500">แห่ง (สด)</span></h3>
+              <div class="mt-2 flex items-center text-[11px] text-emerald-600 font-medium">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 pulse-green"></span>
+                <span>สตรีมพิกัดเรียลไทม์</span>
+              </div>
+            </div>
+
+            <!-- Card 3: Pending Approvals -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500">คำขอรออนุมัติ Verified</span>
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base">⏳
+                </div>
+              </div>
+              <h3 id="statPendingCount" class="text-2xl font-bold text-amber-500 mt-2">18 <span
+                  class="text-xs font-normal text-slate-500">รายการ</span></h3>
+              <div class="mt-2 flex items-center text-[11px] text-amber-600 font-medium">
+                <span>⚠️ รอเจ้าหน้าที่ตรวจสอบ</span>
+              </div>
+            </div>
+
+            <!-- Card 4: Flagged Cases -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500">เรื่องร้องเรียน / หมุดหลอก</span>
+                <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-base">🚨
+                </div>
+              </div>
+              <h3 class="text-2xl font-bold text-rose-500 mt-2">5 <span class="text-xs font-normal text-slate-500">เคส
+                  (รอด่วน)</span></h3>
+              <div class="mt-2 flex items-center text-[11px] text-rose-600 font-medium">
+                <span>🔥 ต้องการการดำเนินการ</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- LIVE MONITORING MAP & STREAM ACTIVITY SECTION -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Interactive Leaflet Map (2 Cols) -->
+            <div
+              class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col h-[460px]">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-2">
+                <div class="flex items-center space-x-2">
+                  <h4 class="font-bold text-slate-800 text-sm">🗺️ แผนที่พิกัดร้านค้าและตำแหน่งสด (Live Map Cluster)
+                  </h4>
+                  <span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full">Heartbeat
+                    Presence</span>
+                </div>
+
+                <!-- Map Filter Toggles -->
+                <div class="flex items-center space-x-3 text-xs bg-slate-100 px-3 py-1 rounded-xl">
+                  <label class="flex items-center space-x-1 cursor-pointer">
+                    <input type="checkbox" id="filterOpenShops" checked onchange="toggleMapFilter()"
+                      class="accent-emerald-600 rounded">
+                    <span class="text-slate-700 font-medium">☑️ ร้านเปิด</span>
+                  </label>
+                  <label class="flex items-center space-x-1 cursor-pointer">
+                    <input type="checkbox" id="filterMembers" checked onchange="toggleMapFilter()"
+                      class="accent-blue-600 rounded">
+                    <span class="text-slate-700 font-medium">☑️ สมาชิกเคลื่อนที่</span>
+                  </label>
+                  <label class="flex items-center space-x-1 cursor-pointer">
+                    <input type="checkbox" id="filterClosedShops" checked onchange="toggleMapFilter()"
+                      class="accent-rose-600 rounded">
+                    <span class="text-slate-700 font-medium">☑️ ร้านปิด</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Leaflet Map Container -->
+              <div class="flex-1 w-full rounded-xl overflow-hidden relative border border-slate-200 z-0">
+                <div id="map" class="w-full h-full"></div>
+
+                <!-- Floating Map Navigation Control Overlay -->
+                <div class="absolute bottom-4 right-4 z-[400] flex flex-col space-y-1.5">
+                  <button onclick="map.zoomIn()"
+                    class="w-9 h-9 bg-white/95 backdrop-blur hover:bg-white text-slate-700 font-bold rounded-xl shadow-lg border border-slate-200 flex items-center justify-center text-lg">
+                    +
+                  </button>
+                  <button onclick="map.zoomOut()"
+                    class="w-9 h-9 bg-white/95 backdrop-blur hover:bg-white text-slate-700 font-bold rounded-xl shadow-lg border border-slate-200 flex items-center justify-center text-lg">
+                    -
+                  </button>
+                  <button onclick="recenterMap()" title="Recenter Map"
+                    class="w-9 h-9 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-lg flex items-center justify-center text-sm">
+                    🎯
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Realtime Event Activity Stream (1 Col) -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col h-[460px]">
+              <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
+                <div>
+                  <h4 class="font-bold text-slate-800 text-sm">📋 การเคลื่อนไหวพิกัดสด</h4>
+                  <p class="text-[11px] text-slate-500">Live Heartbeat GPS Feed</p>
+                </div>
+                <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-mono">Live</span>
+              </div>
+
+              <!-- Activity Stream Ticker List -->
+              <div id="streamTickerList" class="space-y-2.5 overflow-y-auto flex-1 pr-1">
+
+                <!-- Stream Item 1 -->
+                <div
+                  class="p-3 bg-emerald-50/60 rounded-xl border border-emerald-100 border-l-4 border-l-emerald-500 transition-all hover:bg-emerald-50">
+                  <div class="flex justify-between items-start">
+                    <p class="font-bold text-xs text-slate-800">🟢 ก๋วยเตี๋ยวเรือโกโก้</p>
+                    <span class="text-[10px] font-mono text-slate-400">16:42:15</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 mt-0.5">เปิดสวิตช์สตรีมร้านสด • พิกัด 13.7563, 100.5018</p>
+                  <div class="mt-1 flex items-center space-x-2 text-[10px] text-emerald-700 font-medium">
+                    <span>ความแม่นยำ ±12m</span> • <span>แบต 92%</span>
+                  </div>
+                </div>
+
+                <!-- Stream Item 2 -->
+                <div
+                  class="p-3 bg-blue-50/60 rounded-xl border border-blue-100 border-l-4 border-l-blue-500 transition-all hover:bg-blue-50">
+                  <div class="flex justify-between items-start">
+                    <p class="font-bold text-xs text-slate-800">🔵 Member_102 (กำลังเดินทาง)</p>
+                    <span class="text-[10px] font-mono text-slate-400">16:40:02</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 mt-0.5">ความเร็ว 12 km/h • มุ่งหน้าทิศตะวันออก (90°)</p>
+                  <div class="mt-1 text-[10px] text-blue-700 font-medium">
+                    ตำแหน่งเคลื่อนที่เรียลไทม์
+                  </div>
+                </div>
+
+                <!-- Stream Item 3 -->
+                <div
+                  class="p-3 bg-slate-50 rounded-xl border border-slate-200 border-l-4 border-l-slate-400 transition-all">
+                  <div class="flex justify-between items-start">
+                    <p class="font-bold text-xs text-slate-800">🔴 สปาผ่อนคลายชุมชน</p>
+                    <span class="text-[10px] font-mono text-slate-400">16:35:10</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-0.5">ปิดให้บริการชั่วคราว (นอกเวลาทำการ)</p>
+                </div>
+
+                <!-- Stream Item 4 -->
+                <div
+                  class="p-3 bg-amber-50/60 rounded-xl border border-amber-100 border-l-4 border-l-amber-500 transition-all">
+                  <div class="flex justify-between items-start">
+                    <p class="font-bold text-xs text-slate-800">⏳ ยื่นขออนุมัติตรา Verified</p>
+                    <span class="text-[10px] font-mono text-slate-400">16:28:44</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 mt-0.5">วิสาหกิจชุมชนวัลลภาฟาร์ม ส่งเอกสารใหม่</p>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- PENDING STORE VERIFICATION TABLE SECTION -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+
+            <!-- Table Header -->
+            <div
+              class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-slate-900 text-sm flex items-center space-x-2">
+                  <span>📑 รายการร้านค้าขออนุมัติตรา Verified และตรวจสอบหมุดล่าสุด</span>
+                  <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">Pending
+                    Verification</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">ตรวจสอบเอกสารการลงทะเบียนพาร์ทเนอร์และตำแหน่งจริงบนแผนที่</p>
+              </div>
+
+              <div class="flex items-center space-x-2">
+                <span class="text-xs text-slate-500">แสดงผล:</span>
+                <select
+                  class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option>ทั้งหมด (18 รายการ)</option>
+                  <option>รอการตรวจสอบ (12)</option>
+                  <option>อนุมัติแล้ว (6)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs text-slate-700">
+                <thead
+                  class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 uppercase tracking-wider">
+                  <tr>
+                    <th class="py-3.5 px-4 w-14 text-center">รูปปก</th>
+                    <th class="py-3.5 px-4">ชื่อร้าน / บริการ</th>
+                    <th class="py-3.5 px-4">หมวดหมู่</th>
+                    <th class="py-3.5 px-4">เจ้าของ / เบอร์โทร</th>
+                    <th class="py-3.5 px-4">พิกัด GPS</th>
+                    <th class="py-3.5 px-4 text-center">สถานะ Verified</th>
+                    <th class="py-3.5 px-4 text-right">การจัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="verificationTableBody" class="divide-y divide-slate-100">
+
+                  <!-- Table Row 1 -->
+                  <tr class="hover:bg-slate-50/80 transition-all">
+                    <td class="py-3 px-4 text-center">
+                      <div
+                        class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-base overflow-hidden border border-emerald-200">
+                        🏞️
+                      </div>
+                    </td>
+                    <td class="py-3 px-4">
+                      <p class="font-bold text-slate-900">วิสาหกิจชุมชนวัลลภาฟาร์ม</p>
+                      <p class="text-[11px] text-slate-400">ท่องเที่ยวเชิงเกษตร & โฮมสเตย์</p>
+                    </td>
+                    <td class="py-3 px-4">
+                      <span
+                        class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg text-[11px] font-medium">สถานที่ท่องเที่ยว</span>
+                    </td>
+                    <td class="py-3 px-4">
+                      <p class="font-semibold text-slate-800">สมชาย ใจดี</p>
+                      <p class="text-[11px] text-slate-500">📞 089-999-7788</p>
+                    </td>
+                    <td class="py-3 px-4 font-mono text-[11px] text-slate-600">
+                      📍 15.2415, 101.0254
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                      <span
+                        class="bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full text-[10px] font-bold border border-amber-200">⏳
+                        รออนุมัติ</span>
+                    </td>
+                    <td class="py-3 px-4 text-right space-x-1.5">
+                      <button onclick="approveShop(this, 'วิสาหกิจชุมชนวัลลภาฟาร์ม')"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-semibold text-xs shadow-sm transition-all">
+                        อนุมัติ
+                      </button>
+                      <button onclick="rejectShop(this)"
+                        class="bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 px-2.5 py-1.5 rounded-lg font-medium text-xs border border-slate-200 transition-all">
+                        ปฏิเสธ
+                      </button>
+                    </td>
+                  </tr>
+
+                  <!-- Table Row 2 -->
+                  <tr class="hover:bg-slate-50/80 transition-all">
+                    <td class="py-3 px-4 text-center">
+                      <div
+                        class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-base overflow-hidden border border-blue-200">
+                        🛠️
+                      </div>
+                    </td>
+                    <td class="py-3 px-4">
+                      <p class="font-bold text-slate-900">ช่างแอร์บริการด่วน 24 ชม.</p>
+                      <p class="text-[11px] text-slate-400">บริการช่างซ่อมบำรุงในพื้นที่</p>
+                    </td>
+                    <td class="py-3 px-4">
+                      <span
+                        class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg text-[11px] font-medium">บริการช่าง &
+                        ซ่อม</span>
+                    </td>
+                    <td class="py-3 px-4">
+                      <p class="font-semibold text-slate-800">วิชัย สุขใจ</p>
+                      <p class="text-[11px] text-slate-500">📞 062-111-2233</p>
+                    </td>
+                    <td class="py-3 px-4 font-mono text-[11px] text-slate-600">
+                      📍 13.7563, 100.5018
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                      <span
+                        class="bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full text-[10px] font-bold border border-amber-200">⏳
+                        รออนุมัติ</span>
+                    </td>
+                    <td class="py-3 px-4 text-right space-x-1.5">
+                      <button onclick="approveShop(this, 'ช่างแอร์บริการด่วน 24 ชม.')"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-semibold text-xs shadow-sm transition-all">
+                        อนุมัติ
+                      </button>
+                      <button onclick="rejectShop(this)"
+                        class="bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 px-2.5 py-1.5 rounded-lg font-medium text-xs border border-slate-200 transition-all">
+                        ปฏิเสธ
+                      </button>
+                    </td>
+                  </tr>
+
+                  <!-- Table Row 3 -->
+                  <tr class="hover:bg-slate-50/80 transition-all">
+                    <td class="py-3 px-4 text-center">
+                      <div
+                        class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center font-bold text-base overflow-hidden border border-teal-200">
+                        🍜
+                      </div>
+                    </td>
+                    <td class="py-3 px-4">
+                      <p class="font-bold text-slate-900">ร้านก๋วยเตี๋ยวเรือโกโก้ สาขาหลัก</p>
+                      <p class="text-[11px] text-slate-400">ร้านอาหารพาร์ทเนอร์ยอดนิยม</p>
+                    </td>
+                    <td class="py-3 px-4">
+                      <span
+                        class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg text-[11px] font-medium">ร้านอาหารแท้</span>
+                    </td>
+                    <td class="py-3 px-4">
+                      <p class="font-semibold text-slate-800">โกโก้ พาร์ทเนอร์</p>
+                      <p class="text-[11px] text-slate-500">📞 081-234-5678</p>
+                    </td>
+                    <td class="py-3 px-4 font-mono text-[11px] text-slate-600">
+                      📍 13.7420, 100.5310
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                      <span
+                        class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full text-[10px] font-bold border border-emerald-200 flex items-center justify-center space-x-1 w-fit mx-auto">
+                        <span>🟢 Verified</span>
+                      </span>
+                    </td>
+                    <td class="py-3 px-4 text-right space-x-1.5">
+                      <button onclick="showToast('🏪 หน้าร้านเปิดใช้งานปกติ')"
+                        class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-semibold text-xs border border-slate-200 transition-all">
+                        รายละเอียด
+                      </button>
+                    </td>
+                  </tr>
+
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 2: USERS MANAGEMENT VIEW              -->
+        <!-- ========================================== -->
+        <div id="view-users" class="view-section space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">👥 จัดการบัญชีผู้ใช้งาน (User Management)</h2>
+              <p class="text-xs text-slate-500">ตรวจสอบและจัดการสิทธิ์สมาชิก ผู้ประกอบการ และผู้ดูแลระบบ</p>
+            </div>
+            <button onclick="showToast('➕ เปิดฟอร์มสร้างบัญชีผู้ใช้งานใหม่')"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-md transition-all">
+              + เพิ่มผู้ใช้งานใหม่
+            </button>
+          </div>
+
+          <!-- Filter Bar -->
+          <div
+            class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center space-x-2 w-full sm:w-auto">
+              <button class="bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-xl">ทั้งหมด
+                (12,450)</button>
+              <button
+                class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-xl">สมาชิก
+                (11,800)</button>
+              <button
+                class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-xl">เจ้าของร้าน
+                (620)</button>
+              <button
+                class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium px-3 py-1.5 rounded-xl">ถูกระงับ
+                (30)</button>
+            </div>
+            <div class="w-full sm:w-72">
+              <input type="text" placeholder="🔍 ค้นหาชื่อ, อีเมล, เบอร์โทร..."
+                class="w-full text-xs bg-slate-50 rounded-xl px-3 py-1.5 border border-slate-200 outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+          </div>
+
+          <!-- Users Table -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <table class="w-full text-left text-xs text-slate-700">
+              <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 uppercase">
+                <tr>
+                  <th class="py-3.5 px-4">ผู้ใช้งาน</th>
+                  <th class="py-3.5 px-4">อีเมล / เบอร์โทร</th>
+                  <th class="py-3.5 px-4">ประเภทสิทธิ์</th>
+                  <th class="py-3.5 px-4">วันที่สมัคร</th>
+                  <th class="py-3.5 px-4 text-center">สถานะ</th>
+                  <th class="py-3.5 px-4 text-right">การจัดการ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr class="hover:bg-slate-50">
+                  <td class="py-3 px-4 flex items-center space-x-3">
+                    <div
+                      class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center">
+                      สม
+                    </div>
+                    <div>
+                      <p class="font-bold text-slate-900">สมชาย ใจดี</p>
+                      <p class="text-[10px] text-slate-400">ID: u_882910</p>
+                    </div>
+                  </td>
+                  <td class="py-3 px-4">
+                    <p class="text-slate-800">somchai@email.com</p>
+                    <p class="text-[11px] text-slate-500">📞 089-999-7788</p>
+                  </td>
+                  <td class="py-3 px-4">
+                    <span
+                      class="bg-purple-100 text-purple-700 px-2.5 py-0.5 rounded-full text-[10px] font-bold">เจ้าของร้าน
+                      (Vendor)</span>
+                  </td>
+                  <td class="py-3 px-4 text-slate-500">12 พ.ค. 2026</td>
+                  <td class="py-3 px-4 text-center">
+                    <span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full text-[10px] font-bold">🟢
+                      ใช้งานปกติ</span>
+                  </td>
+                  <td class="py-3 px-4 text-right space-x-1">
+                    <button onclick="showToast('👤 ดูข้อมูลผู้ใช้ สมชาย ใจดี')"
+                      class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">ดูข้อมูล</button>
+                    <button onclick="showToast('⛔ ระงับบัญชีผู้ใช้ชั่วคราว')"
+                      class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg">ระงับ</button>
+                  </td>
+                </tr>
+                <tr class="hover:bg-slate-50">
+                  <td class="py-3 px-4 flex items-center space-x-3">
+                    <div
+                      class="w-9 h-9 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center">
+                      นภ
+                    </div>
+                    <div>
+                      <p class="font-bold text-slate-900">นภา มีสุข</p>
+                      <p class="text-[10px] text-slate-400">ID: u_771920</p>
+                    </div>
+                  </td>
+                  <td class="py-3 px-4">
+                    <p class="text-slate-800">napha.m@email.com</p>
+                    <p class="text-[11px] text-slate-500">📞 084-555-8899</p>
+                  </td>
+                  <td class="py-3 px-4">
+                    <span
+                      class="bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full text-[10px] font-bold">สมาชิกทั่วไป
+                      (Member)</span>
+                  </td>
+                  <td class="py-3 px-4 text-slate-500">01 มิ.ย. 2026</td>
+                  <td class="py-3 px-4 text-center">
+                    <span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full text-[10px] font-bold">🟢
+                      ใช้งานปกติ</span>
+                  </td>
+                  <td class="py-3 px-4 text-right space-x-1">
+                    <button onclick="showToast('👤 ดูข้อมูลผู้ใช้ นภา มีสุข')"
+                      class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">ดูข้อมูล</button>
+                    <button onclick="showToast('⛔ ระงับบัญชีผู้ใช้ชั่วคราว')"
+                      class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg">ระงับ</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 3: STORES MANAGEMENT VIEW             -->
+        <!-- ========================================== -->
+        <div id="view-stores" class="view-section space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">🏪 จัดการร้านค้า & ตรา Verified (Store Management)</h2>
+              <p class="text-xs text-slate-500">ควบคุมสถานะร้านค้าพาร์ทเนอร์ อนุมัติตรา Verified และตรวจสอบตำแหน่งสด</p>
+            </div>
+            <button onclick="showToast('🏪 เพิ่มข้อมูลร้านค้าพาร์ทเนอร์ใหม่')"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-md">
+              + ลงทะเบียนร้านค้าใหม่
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-xs text-slate-500">ร้านค้าทั้งหมดในระบบ</p>
+              <h3 class="text-xl font-bold text-slate-900 mt-1">650 ร้าน</h3>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-xs text-slate-500">ได้ตรา Verified แล้ว</p>
+              <h3 class="text-xl font-bold text-emerald-600 mt-1">390 ร้านค้า</h3>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-xs text-slate-500">คำขออนุมัติใหม่รอตรวจ</p>
+              <h3 class="text-xl font-bold text-amber-500 mt-1">18 รายการ</h3>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden p-5">
+            <h4 class="font-bold text-sm text-slate-800 mb-1">รายการร้านค้าพาร์ทเนอร์ทั้งหมด</h4>
+            <p class="text-xs text-slate-500 mb-4">สามารถกดสลับสวิตช์อนุมัติ หรือปิดการสตรีมพิกัดสดรายร้านได้ทันที</p>
+
+            <div class="divide-y divide-slate-100">
+              <div class="py-3 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                  <div
+                    class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center font-bold text-lg">
+                    🍜</div>
+                  <div>
+                    <p class="font-bold text-xs text-slate-900">ร้านก๋วยเตี๋ยวเรือโกโก้ สาขาหลัก</p>
+                    <p class="text-[11px] text-slate-500">ร้านอาหาร • 📞 081-234-5678 • พิกัด 13.7420, 100.5310</p>
+                  </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                  <span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2.5 py-1 rounded-full">🟢
+                    Verified</span>
+                  <button onclick="showToast('สลับสถานะเปิด/ปิดร้านสด')"
+                    class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-semibold">สลับสถานะ</button>
+                </div>
+              </div>
+              <div class="py-3 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                  <div
+                    class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg">
+                    🛒</div>
+                  <div>
+                    <p class="font-bold text-xs text-slate-900">มินิมาร์ทชุมชน ดินแดง</p>
+                    <p class="text-[11px] text-slate-500">สินค้าทั่วไป • 📞 081-987-6543 • พิกัด 13.7610, 100.5250</p>
+                  </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                  <span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2.5 py-1 rounded-full">🟢
+                    Verified</span>
+                  <button onclick="showToast('สลับสถานะเปิด/ปิดร้านสด')"
+                    class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-semibold">สลับสถานะ</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 4: PINS & ADS VIEW                    -->
+        <!-- ========================================== -->
+        <div id="view-pins" class="view-section space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">📍 จัดการหมุดพิกัด & โฆษณา (Pins & Location Ads)</h2>
+              <p class="text-xs text-slate-500">จัดการแบนเนอร์โฆษณาและหมุดโปรโมชั่นตามพิกัดบนแผนที่สด</p>
+            </div>
+            <button onclick="showToast('📍 เพิ่มหมุดโฆษณาใหม่บนแผนที่')"
+              class="bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-md">
+              + สร้างหมุดโฆษณาใหม่
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <h3 class="font-bold text-slate-800 text-sm">รายการป้ายโฆษณาและหมุดโปรโมชั่นที่กำลังแสดงผล</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <div class="flex items-center justify-between">
+                  <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded">Active</span>
+                  <span class="text-xs text-slate-400">หมดอายุ 30 ก.ย. 2026</span>
+                </div>
+                <h4 class="font-bold text-slate-900 mt-2">โปรโมชั่นก๋วยเตี๋ยวเรือ ลด 10%</h4>
+                <p class="text-xs text-slate-500 mt-1">พิกัด 13.7563, 100.5018 (รัศมี 5km)</p>
+                <div class="mt-3 flex items-center justify-between text-xs text-slate-600">
+                  <span>ยอดการมองเห็น: 4,520 ครั้ง</span>
+                  <button onclick="showToast('แก้ไขข้อมูลหมุดโฆษณา')" class="text-emerald-600 font-bold">แก้ไข</button>
+                </div>
+              </div>
+              <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <div class="flex items-center justify-between">
+                  <span class="bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded">Active</span>
+                  <span class="text-xs text-slate-400">หมดอายุ 15 ต.ค. 2026</span>
+                </div>
+                <h4 class="font-bold text-slate-900 mt-2">แบนเนอร์แนะนำสวนรุกขชาติวังก้านเหลือง</h4>
+                <p class="text-xs text-slate-500 mt-1">พิกัด 15.2415, 101.0254 (แนะนำท่องเที่ยว)</p>
+                <div class="mt-3 flex items-center justify-between text-xs text-slate-600">
+                  <span>ยอดการมองเห็น: 8,190 ครั้ง</span>
+                  <button onclick="showToast('แก้ไขข้อมูลหมุดโฆษณา')" class="text-emerald-600 font-bold">แก้ไข</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 5: CATEGORIES VIEW                    -->
+        <!-- ========================================== -->
+        <div id="view-categories" class="view-section space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">🏷️ หมวดหมู่สินค้า & บริการ (Category Management)</h2>
+              <p class="text-xs text-slate-500">จัดการประเภทธุรกิจและหมวดหมู่ร้านค้าชุมชน</p>
+            </div>
+            <button onclick="showToast('🏷️ เพิ่มหมวดหมู่ธุรกิจใหม่')"
+              class="bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-md">
+              + เพิ่มหมวดหมู่ใหม่
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+              <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl">🍜
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-900">ร้านอาหาร & เครื่องดื่ม</h3>
+                <p class="text-xs text-slate-500 mt-0.5">240 ร้านค้าในระบบ</p>
+              </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+              <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-2xl">🛒
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-900">สินค้าทั่วไป & มินิมาร์ท</h3>
+                <p class="text-xs text-slate-500 mt-0.5">150 ร้านค้าในระบบ</p>
+              </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+              <div
+                class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl">
+                🏞️</div>
+              <div>
+                <h3 class="font-bold text-slate-900">จุดน่าสนใจ & ท่องเที่ยว</h3>
+                <p class="text-xs text-slate-500 mt-0.5">95 สถานที่แนะนำ</p>
+              </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+              <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl">
+                🛠️</div>
+              <div>
+                <h3 class="font-bold text-slate-900">บริการช่าง & ซ่อมบำรุง</h3>
+                <p class="text-xs text-slate-500 mt-0.5">80 ผู้ให้บริการ</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 6: REVIEWS VIEW                       -->
+        <!-- ========================================== -->
+        <div id="view-reviews" class="view-section space-y-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">⭐ รีวิวและคะแนนร้านค้า (Reviews & Ratings)</h2>
+            <p class="text-xs text-slate-500">ตรวจสอบความคิดเห็น คะแนนรีวิว และจัดการข้อความสแปม</p>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center space-x-4 border-b border-slate-100 pb-4">
+              <div class="text-center px-4">
+                <h3 class="text-4xl font-bold text-slate-900">4.8</h3>
+                <p class="text-xs text-amber-500 font-bold mt-1">⭐⭐⭐⭐⭐</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">1,420 รีวิวทั้งหมด</p>
+              </div>
+              <div class="flex-1 space-y-1 text-xs">
+                <div class="flex items-center space-x-2"><span class="w-8">5 ดาว</span>
+                  <div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
+                    <div class="bg-amber-400 h-full w-[78%]"></div>
+                  </div><span class="w-8 text-right text-slate-400">78%</span>
+                </div>
+                <div class="flex items-center space-x-2"><span class="w-8">4 ดาว</span>
+                  <div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
+                    <div class="bg-amber-400 h-full w-[15%]"></div>
+                  </div><span class="w-8 text-right text-slate-400">15%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <div class="flex justify-between items-start">
+                  <span class="font-bold text-xs text-slate-800">ร้านก๋วยเตี๋ยวเรือโกโก้ (รีวิวโดย คุณนภา)</span>
+                  <span class="text-amber-500 text-xs">⭐⭐⭐⭐⭐ 5.0</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">"ก๋วยเตี๋ยวอร่อยมาก สตรีมพิกัดแม่นยำ
+                  ตามไปซื้อถึงรถเคลื่อนที่ได้ถูกจุดเลยค่ะ"</p>
+                <span class="text-[10px] text-slate-400 mt-1 block">10 นาทีที่แล้ว</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 7: PROMOTIONS VIEW                    -->
+        <!-- ========================================== -->
+        <div id="view-promotions" class="view-section space-y-6">
+          <div class="flex justify-between items-center">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">📢 จัดการโปรโมชั่น (Promotions & Coupons)</h2>
+              <p class="text-xs text-slate-500">สร้างคูปองส่วนลดและแคมเปญส่งเสริมการขายในชุมชน</p>
+            </div>
+            <button onclick="showToast('📢 สร้างโค้ดส่วนลดใหม่')"
+              class="bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-xl">
+              + สร้างโค้ดส่วนลด
+            </button>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-200 flex justify-between items-center">
+              <div>
+                <span class="bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">CODE: GOGO2026</span>
+                <h3 class="font-bold text-slate-900 mt-1">ส่วนลด 10% สำหรับสั่งซื้ออาหารพาร์ทเนอร์</h3>
+                <p class="text-xs text-slate-500 mt-0.5">ใช้งานแล้ว 1,240 / 2,000 สิทธิ์</p>
+              </div>
+              <button onclick="showToast('จัดการโค้ดส่วนลด GOGO2026')"
+                class="bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-lg">จัดการ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 8: FLAGGED REPORTS VIEW               -->
+        <!-- ========================================== -->
+        <div id="view-reports" class="view-section space-y-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">🚨 เรื่องร้องเรียน & หมุดหลอก (Flagged Reports)</h2>
+            <p class="text-xs text-slate-500">ตรวจสอบและจัดการเรื่องร้องเรียนพิกัดไม่ตรง หมุดหลอก หรือเนื้อหาไม่เหมาะสม
+            </p>
+          </div>
+
+          <div
+            class="bg-rose-50 border border-rose-200 p-4 rounded-2xl flex items-center space-x-3 text-rose-800 text-xs">
+            <span class="text-lg">🔥</span>
+            <span><strong>พบ 5 เคสหมุดหลอกที่ต้องการการตรวจสอบด่วน</strong>
+              โปรดตรวจสอบและลบหมุดหากพบการกระทำผิดจริง</span>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <table class="w-full text-left text-xs text-slate-700">
+              <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 uppercase">
+                <tr>
+                  <th class="py-3.5 px-4">รายการที่ถูกแจ้ง</th>
+                  <th class="py-3.5 px-4">ผู้แจ้งร้องเรียน</th>
+                  <th class="py-3.5 px-4">สาเหตุที่แจ้ง</th>
+                  <th class="py-3.5 px-4 text-center">ระดับความสำคัญ</th>
+                  <th class="py-3.5 px-4 text-right">การจัดการ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr class="hover:bg-slate-50">
+                  <td class="py-3 px-4 font-bold text-slate-900">หมุดป้ายโฆษณา "ร้านซ่อมรถหลอก"</td>
+                  <td class="py-3 px-4 text-slate-600">Member_391</td>
+                  <td class="py-3 px-4 text-slate-600">หมุดตำแหน่งไม่ตรงจริง / หมุดหลอกลวง</td>
+                  <td class="py-3 px-4 text-center">
+                    <span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full text-[10px] font-bold">🔥 ด่วนมาก
+                      (High)</span>
+                  </td>
+                  <td class="py-3 px-4 text-right space-x-1">
+                    <button onclick="showToast('🚨 ลบหมุดพิกัดเรียบร้อยแล้ว')"
+                      class="bg-rose-600 text-white px-3 py-1 rounded-lg font-bold">ลบหมุดทันที</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 9: SYSTEM SETTINGS VIEW               -->
+        <!-- ========================================== -->
+        <div id="view-settings" class="view-section space-y-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">⚙️ ตั้งค่าระบบ & API Keys (System Settings)</h2>
+            <p class="text-xs text-slate-500">กำหนดค่าการสตรีมพิกัด GPS, ระยะเวลา Heartbeat, และ Supabase Connection</p>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 max-w-3xl">
+            <div class="space-y-3">
+              <h3 class="font-bold text-sm text-slate-800 border-b pb-2">📡 การตั้งค่า Real-time GPS Streaming</h3>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ความถี่ในการอัปเดต GPS (วินาที):</label>
+                <input type="number" value="3"
+                  class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-emerald-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ระยะคลาดเคลื่อนพิกัดยอมรับได้
+                  (เมตร):</label>
+                <input type="number" value="15"
+                  class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-emerald-500">
+              </div>
+            </div>
+
+            <div class="space-y-3 pt-2">
+              <h3 class="font-bold text-sm text-slate-800 border-b pb-2">🔑 Supabase Project Keys</h3>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase URL:</label>
+                <input type="text" value="https://xxxxxx.supabase.co"
+                  class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-emerald-500">
+              </div>
+            </div>
+
+            <button onclick="showToast('💾 บันทึกการตั้งค่าระบบเรียบร้อยแล้ว')"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-5 py-2.5 rounded-xl shadow-md transition-all">
+              บันทึกการตั้งค่า
+            </button>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 10: AUDIT LOGS VIEW                   -->
+        <!-- ========================================== -->
+        <div id="view-audit" class="view-section space-y-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">📜 บันทึกการทำงานของระบบ (Audit Logs)</h2>
+            <p class="text-xs text-slate-500">ตรวจสอบประวัติการทำรายการของผู้ดูแลระบบและกิจกรรมความปลอดภัย</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <table class="w-full text-left text-xs text-slate-700">
+              <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 uppercase">
+                <tr>
+                  <th class="py-3.5 px-4">เวลาทำรายการ</th>
+                  <th class="py-3.5 px-4">ผู้ทำรายการ</th>
+                  <th class="py-3.5 px-4">กิจกรรม (Action)</th>
+                  <th class="py-3.5 px-4">IP Address</th>
+                  <th class="py-3.5 px-4 text-center">ผลลัพธ์</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr class="hover:bg-slate-50 font-mono">
+                  <td class="py-3 px-4 text-slate-500">16:42:15 15/09/2026</td>
+                  <td class="py-3 px-4 font-bold text-slate-800">Super Admin</td>
+                  <td class="py-3 px-4 text-slate-700">อนุมัติตรา Verified ร้านค้า 'วิสาหกิจชุมชนวัลลภา'</td>
+                  <td class="py-3 px-4 text-slate-500">182.52.190.12</td>
+                  <td class="py-3 px-4 text-center"><span
+                      class="bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded text-[10px]">SUCCESS</span>
+                  </td>
+                </tr>
+                <tr class="hover:bg-slate-50 font-mono">
+                  <td class="py-3 px-4 text-slate-500">16:30:00 15/09/2026</td>
+                  <td class="py-3 px-4 font-bold text-slate-800">Admin_System</td>
+                  <td class="py-3 px-4 text-slate-700">อัปเดตสวิตช์สถานะสตรีมพิกัดสด</td>
+                  <td class="py-3 px-4 text-slate-500">127.0.0.1</td>
+                  <td class="py-3 px-4 text-center"><span
+                      class="bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded text-[10px]">SUCCESS</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[5000] flex flex-col space-y-2 pointer-events-none"></div>
+
+  <!-- LEAFLET MAP & INTERACTIVE LOGIC -->
+  <script>
+    let map;
+    let markersLayer = L.layerGroup();
+
+    // Store Mock Data for Map Pins
+    const mapStores = [
+      {
+        id: 1,
+        name: "ร้านก๋วยเตี๋ยวเรือโกโก้",
+        category: "ร้านอาหารสด",
+        lat: 13.7563,
+        lng: 100.5018,
+        status: "online",
+        phone: "081-234-5678",
+        rating: 4.8,
+        promo: "ลด 10% เมนูแนะนำ"
+      },
+      {
+        id: 2,
+        name: "Member_082 (คุณสมศักดิ์)",
+        category: "สมาชิกเคลื่อนที่",
+        lat: 13.7480,
+        lng: 100.5120,
+        status: "member",
+        speed: "12 km/h"
+      },
+      {
+        id: 3,
+        name: "สปาผ่อนคลายชุมชน",
+        category: "ความงาม & สปา",
+        lat: 13.7650,
+        lng: 100.4910,
+        status: "offline",
+        phone: "084-555-8899"
+      },
+      {
+        id: 4,
+        name: "มินิมาร์ทชุมชน ดินแดง",
+        category: "สินค้าทั่วไป",
+        lat: 13.7610,
+        lng: 100.5250,
+        status: "online",
+        phone: "081-987-6543",
+        rating: 4.9
+      }
+    ];
+
+    // Dynamic View Switching Logic
+    function switchView(viewName, titleText) {
+      // Hide all view sections
+      document.querySelectorAll('.view-section').forEach(el => {
+        el.classList.remove('active');
+      });
+
+      // Show target view
+      const targetView = document.getElementById('view-' + viewName);
+      if (targetView) {
+        targetView.classList.add('active');
+      }
+
+      // Update Top Header Title
+      const navTitleElem = document.getElementById('currentNavTitle');
+      if (navTitleElem && titleText) {
+        navTitleElem.innerText = titleText;
+      }
+
+      // Highlight active sidebar button
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.className = 'nav-btn w-full text-left flex items-center px-3 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white rounded-xl transition-all';
+      });
+
+      const activeNav = document.getElementById('nav-' + viewName);
+      if (activeNav) {
+        activeNav.className = 'nav-btn w-full text-left flex items-center px-3 py-2.5 text-xs font-semibold bg-emerald-600 rounded-xl text-white shadow-md shadow-emerald-600/20 transition-all';
+      }
+
+      // Invalidate Map size cleanly if switching back to dashboard
+      if (viewName === 'dashboard' && map) {
+        setTimeout(() => {
+          map.invalidateSize();
+        }, 100);
+        setTimeout(() => {
+          map.invalidateSize();
+        }, 300);
+      }
+
+      showToast('📑 สลับไปยังเมนู: ' + (titleText || viewName));
+    }
+
+    function initMap() {
+      map = L.map('map', {
+        zoomControl: false
+      }).setView([13.7563, 100.5018], 13);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+
+      markersLayer.addTo(map);
+      renderMapMarkers();
+    }
+
+    function renderMapMarkers() {
+      markersLayer.clearLayers();
+
+      const showOnline = document.getElementById('filterOpenShops').checked;
+      const showMembers = document.getElementById('filterMembers').checked;
+      const showOffline = document.getElementById('filterClosedShops').checked;
+
+      mapStores.forEach(store => {
+        if (store.status === 'online' && !showOnline) return;
+        if (store.status === 'member' && !showMembers) return;
+        if (store.status === 'offline' && !showOffline) return;
+
+        let pinClass = 'pin-online';
+        let pinEmoji = '🟢';
+        if (store.status === 'member') { pinClass = 'pin-member'; pinEmoji = '🔵'; }
+        if (store.status === 'offline') { pinClass = 'pin-offline'; pinEmoji = '🔴'; }
+
+        const customIcon = L.divIcon({
+          className: 'custom-pin-wrapper',
+          html: `
+          <div class="custom-store-pin ${pinClass} w-9 h-9 text-base font-bold relative bg-white">
+            ${pinEmoji}
+          </div>
+        `,
+          iconSize: [36, 36],
+          iconAnchor: [18, 18]
+        });
+
+        const popupContent = `
+        <div class="p-1 font-sans text-xs">
+          <div class="flex items-center space-x-1 font-bold text-slate-900">
+            <span>${pinEmoji}</span> <span>${store.name}</span>
+          </div>
+          <p class="text-slate-500 mt-1">${store.category} ${store.rating ? '⭐ ' + store.rating : ''}</p>
+          ${store.phone ? `<p class="text-slate-600 mt-0.5">📞 ${store.phone}</p>` : ''}
+          ${store.promo ? `<span class="inline-block mt-1 bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">${store.promo}</span>` : ''}
+          ${store.speed ? `<span class="inline-block mt-1 bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded">ความเร็ว ${store.speed}</span>` : ''}
+          <div class="mt-2 text-[10px] text-slate-400 border-t pt-1 font-mono">
+            Lat: ${store.lat.toFixed(4)}, Lng: ${store.lng.toFixed(4)}
+          </div>
+        </div>
+      `;
+
+        L.marker([store.lat, store.lng], { icon: customIcon })
+          .bindPopup(popupContent)
+          .addTo(markersLayer);
+      });
+    }
+
+    function toggleMapFilter() {
+      renderMapMarkers();
+    }
+
+    function recenterMap() {
+      map.flyTo([13.7563, 100.5018], 13, { duration: 1.2 });
+      showToast('🎯 ดึงมุมกล้องกลับตำแหน่งศูนย์กลางเรียบร้อย');
+    }
+
+    function approveShop(button, shopName) {
+      const row = button.closest('tr');
+      const statusTd = row.children[5];
+      statusTd.innerHTML = `
+      <span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full text-[10px] font-bold border border-emerald-200 flex items-center justify-center space-x-1 w-fit mx-auto">
+        <span>🟢 Verified แล้ว</span>
+      </span>
+    `;
+      button.parentElement.innerHTML = `
+      <button onclick="showToast('🏪 หน้าร้านเปิดใช้งานปกติ')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-semibold text-xs border border-slate-200 transition-all">
+        รายละเอียด
+      </button>
+    `;
+
+      // Update KPI Counter
+      const pendingElem = document.getElementById('statPendingCount');
+      let count = parseInt(pendingElem.innerText) || 18;
+      if (count > 0) {
+        pendingElem.innerHTML = `${count - 1} <span class="text-xs font-normal text-slate-500">รายการ</span>`;
+      }
+
+      showToast(`✅ อนุมัติตรา Verified ให้ร้าน "${shopName}" เรียบร้อยแล้ว`);
+    }
+
+    function rejectShop(button) {
+      const row = button.closest('tr');
+      row.style.opacity = '0.4';
+      button.disabled = true;
+      showToast('🛑 ปฏิเสธคำขอเรียบร้อยแล้ว');
+    }
+
+    function refreshData() {
+      showToast('🔄 รีเฟรชข้อมูลและพิกัดแผนที่ล่าสุดแล้ว');
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-2 border border-slate-700 transform transition-all duration-300 translate-y-2 opacity-0';
+      toast.innerHTML = `<span>🛡️</span> <span>${message}</span>`;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      }, 10);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Live Stream Simulation Ticker
+    setInterval(() => {
+      const ticker = document.getElementById('streamTickerList');
+      if (!ticker) return;
+
+      const times = new Date().toLocaleTimeString('th-TH');
+      const randomMember = Math.floor(Math.random() * 200) + 100;
+      const randomSpeed = (Math.random() * 15 + 2).toFixed(1);
+
+      const newItem = document.createElement('div');
+      newItem.className = 'p-3 bg-blue-50/60 rounded-xl border border-blue-100 border-l-4 border-l-blue-500 transition-all hover:bg-blue-50';
+      newItem.innerHTML = `
+      <div class="flex justify-between items-start">
+        <p class="font-bold text-xs text-slate-800">🔵 Member_${randomMember} (เคลื่อนที่)</p>
+        <span class="text-[10px] font-mono text-slate-400">${times}</span>
+      </div>
+      <p class="text-[11px] text-slate-600 mt-0.5">ความเร็ว ${randomSpeed} km/h • อัปเดตพิกัดสด</p>
+      <div class="mt-1 text-[10px] text-blue-700 font-medium">
+        สตรีมพิกัดผ่าน GPS
+      </div>
+    `;
+
+      ticker.insertBefore(newItem, ticker.firstChild);
+      if (ticker.children.length > 8) {
+        ticker.removeChild(ticker.lastChild);
+      }
+    }, 5000);
+
+    window.onload = initMap;
+  </script>
+
+</body>
+
+</html>
