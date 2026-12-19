@@ -669,6 +669,29 @@ class Admin extends ADMIN_Controller {
         if (file_exists($homeDir . 'config.php')) {
             require_once $homeDir . 'config.php';
             require_once $homeDir . 'SupabaseFeedService.php';
+            if (file_exists($homeDir . 'NewsPushService.php')) {
+                require_once $homeDir . 'NewsPushService.php';
+            }
+
+            // Handle Mobile Push Cron test / seed actions
+            if ($this->input->post('test_mobile_push') && class_exists('NewsPushService')) {
+                $pushRes = NewsPushService::runCron(['force_test' => true]);
+                $this->session->set_flashdata(
+                    !empty($pushRes['success']) ? 'success' : 'error',
+                    $pushRes['message'] ?? 'Mobile push test completed'
+                );
+                redirect(admin_url("broadcast"));
+                return;
+            }
+            if ($this->input->post('seed_mobile_push') && class_exists('NewsPushService')) {
+                $seedRes = NewsPushService::runCron(['seed_only' => true]);
+                $this->session->set_flashdata(
+                    !empty($seedRes['success']) ? 'success' : 'error',
+                    $seedRes['message'] ?? 'Seed completed'
+                );
+                redirect(admin_url("broadcast"));
+                return;
+            }
 
             // Handle Quick Save Broadcast & Alerts
             if ($this->input->post('save_broadcast')) {
@@ -693,8 +716,10 @@ class Admin extends ADMIN_Controller {
             }
 
             $data['settings'] = SupabaseFeedService::getAppSettings();
+            $data['pushStatus'] = class_exists('NewsPushService') ? NewsPushService::getStatus() : [];
         } else {
             $data['settings'] = [];
+            $data['pushStatus'] = [];
         }
 
         $data['title'] = _lang("Broadcast & Breaking News Control (Supabase)");

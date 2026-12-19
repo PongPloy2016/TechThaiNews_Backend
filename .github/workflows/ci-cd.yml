@@ -79,7 +79,9 @@ jobs:
             **/node_modules/**
             config/config.php
             config/config.backup.php
+            config/firebase_service_account.json
             home/config.local.php
+            home/push_config.local.php
             contact/config.local.php
             home/cache/**
             logs/**
