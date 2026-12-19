@@ -5,6 +5,7 @@
  */
 
 $settings = $settings ?? [];
+$pushStatus = $pushStatus ?? [];
 
 $breakingActive = !empty($settings['breaking_news_active']);
 $breakingText   = $settings['breaking_news_text'] ?? '';
@@ -473,10 +474,84 @@ input:checked + .bc-slider:before {
                     </div>
 
                     <!-- Submit action button -->
-                    <div style="margin-bottom: 30px;">
+                    <div style="margin-bottom: 25px;">
                         <button type="submit" class="btn btn-danger btn-lg btn-block" style="border-radius: 14px; font-weight: 800; padding: 14px; box-shadow: 0 8px 24px rgba(239, 68, 68, 0.35);">
                             <i class="fa fa-check-circle"></i> บันทึกการเปลี่ยนแปลง (Save Broadcast)
                         </button>
+                    </div>
+
+                    <!-- 🔔 Card 5: Mobile Push Cron & FCM Status -->
+                    <?php
+                    $saReady = !empty($pushStatus['service_account_ready']);
+                    $cronTokenReady = !empty($pushStatus['cron_token_configured']);
+                    $recentLogs = $pushStatus['recent_logs'] ?? [];
+                    ?>
+                    <div class="bc-card">
+                        <div class="bc-card-header">
+                            <div class="bc-card-title">
+                                <i class="fa fa-bell" style="color: #10b981; font-size: 20px;"></i>
+                                แจ้งเตือนมือถืออัตโนมัติ (Mobile Push Cron &amp; FCM v1)
+                            </div>
+                            <span class="label <?= $saReady ? 'label-success' : 'label-warning' ?>" style="border-radius: 20px; padding: 5px 12px; font-size: 11.5px;">
+                                <?= $saReady ? 'FCM Ready' : 'รอตั้งค่า Service Account' ?>
+                            </span>
+                        </div>
+
+                        <div class="row" style="margin-bottom: 14px; font-size: 12.5px; color: #334155;">
+                            <div class="col-sm-6" style="margin-bottom: 8px;">
+                                <strong>Firebase Project:</strong>
+                                <code><?= htmlspecialchars(!empty($pushStatus['firebase_project_id']) ? $pushStatus['firebase_project_id'] : 'ยังไม่ได้ใส่ไฟล์ JSON') ?></code>
+                            </div>
+                            <div class="col-sm-6" style="margin-bottom: 8px;">
+                                <strong>FCM Topic:</strong>
+                                <code><?= htmlspecialchars($pushStatus['fcm_topic'] ?? 'all') ?></code>
+                            </div>
+                            <div class="col-sm-6" style="margin-bottom: 8px;">
+                                <strong>รัน Cron ล่าสุด:</strong>
+                                <?= htmlspecialchars(!empty($pushStatus['last_run_at']) ? $pushStatus['last_run_at'] : 'ยังไม่เคยรัน') ?>
+                            </div>
+                            <div class="col-sm-6" style="margin-bottom: 8px;">
+                                <strong>ข่าวที่บันทึกสถานะแล้ว:</strong>
+                                <?= (int)($pushStatus['notified_count'] ?? 0) ?> รายการ
+                            </div>
+                        </div>
+
+                        <?php if (!$saReady): ?>
+                        <div class="alert alert-warning" style="border-radius: 12px; font-size: 12.5px; margin-bottom: 14px;">
+                            <strong>ขั้นตอนเปิดใช้งาน FCM Push:</strong>
+                            อัปโหลดไฟล์ Firebase Service Account JSON ไปที่ <code>config/firebase_service_account.json</code> และคัดลอก <code>home/push_config.example.php</code> เป็น <code>home/push_config.local.php</code>
+                        </div>
+                        <?php endif; ?>
+
+                        <div style="background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 12px 14px; font-family: monospace; font-size: 11.5px; margin-bottom: 14px; overflow-x: auto;">
+                            <div style="color: #94a3b8; margin-bottom: 4px;"># DirectAdmin Cron Job (ทุก 5 นาที):</div>
+                            */5 * * * * /usr/local/bin/php /home/uftxobuw/domains/pongploydev.xyz/public_html/TechThaiNews/cron_news_push.php &gt;/dev/null 2&gt;&amp;1
+                        </div>
+
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: <?= !empty($recentLogs) ? '14px' : '0' ?>;">
+                            <button type="submit" name="test_mobile_push" value="1" class="btn btn-success btn-sm" style="border-radius: 10px; font-weight: 700; padding: 8px 16px;">
+                                <i class="fa fa-paper-plane"></i> ทดสอบส่ง Push ข่าวล่าสุด (Test FCM)
+                            </button>
+                            <button type="submit" name="seed_mobile_push" value="1" class="btn btn-default btn-sm" style="border-radius: 10px; font-weight: 700; padding: 8px 16px;">
+                                <i class="fa fa-database"></i> บันทึกข่าวปัจจุบันเป็นจุดเริ่มต้น (Seed)
+                            </button>
+                        </div>
+
+                        <?php if (!empty($recentLogs)): ?>
+                        <div style="border-top: 1px solid #f1f5f9; padding-top: 12px;">
+                            <strong style="font-size: 12px; color: #475569; display: block; margin-bottom: 6px;">ประวัติการทำงานล่าสุด:</strong>
+                            <?php foreach (array_slice($recentLogs, 0, 5) as $log): ?>
+                                <div style="font-size: 11.5px; color: #64748b; padding: 4px 0; border-bottom: 1px dashed #f1f5f9;">
+                                    <span class="label <?= ($log['status'] ?? '') === 'error' ? 'label-danger' : 'label-info' ?>"><?= htmlspecialchars($log['status'] ?? '') ?></span>
+                                    <span><?= htmlspecialchars($log['time'] ?? '') ?></span> —
+                                    <strong><?= htmlspecialchars($log['title'] ?? $log['message'] ?? '') ?></strong>
+                                    <?php if (!empty($log['title']) && !empty($log['message'])): ?>
+                                        (<?= htmlspecialchars($log['message']) ?>)
+                                    <?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php endif; ?>
                     </div>
 
                 </div>
