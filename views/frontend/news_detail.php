@@ -439,7 +439,33 @@ $currentUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" 
                             </div>
                         </div>
 
-                        <!-- Feature Cover Image -->
+                        <!-- Feature Video Player or Cover Image -->
+                        <?php if (!empty($article['video_url'])): ?>
+                        <div class="article-feature-image-container">
+                            <div class="ratio ratio-16x9 bg-dark">
+                                <?php if (($article['video_type'] ?? '') === 'mp4'): ?>
+                                    <video controls playsinline preload="metadata" poster="<?php echo htmlspecialchars($articleThumb); ?>" style="width: 100%; height: 100%; background: #000;">
+                                        <source src="<?php echo htmlspecialchars($article['video_url']); ?>" type="video/mp4">
+                                    </video>
+                                <?php else:
+                                    $embedSrc = $article['video_url'];
+                                    $embedSrc .= (strpos($embedSrc, '?') === false ? '?' : '&') . 'rel=0';
+                                ?>
+                                    <iframe src="<?php echo htmlspecialchars($embedSrc); ?>"
+                                            title="<?php echo htmlspecialchars($article['title']); ?>"
+                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                            referrerpolicy="strict-origin-when-cross-origin"
+                                            allowfullscreen
+                                            loading="lazy"
+                                            style="border: 0;"></iframe>
+                                <?php endif; ?>
+                            </div>
+                            <div class="article-img-caption">
+                                <span><i class="bi bi-play-btn-fill text-danger me-1"></i> วิดีโอประกอบข่าวจากสำนักข่าว: <?php echo htmlspecialchars($article['source_label']); ?></span>
+                                <span class="font-monospace">TechThaiNews Video Player</span>
+                            </div>
+                        </div>
+                        <?php else: ?>
                         <div class="article-feature-image-container">
                             <img src="<?php echo htmlspecialchars($articleThumb); ?>" alt="<?php echo htmlspecialchars($article['title']); ?>" class="article-feature-img" loading="eager" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=1000&auto=format&fit=crop&q=80';">
                             <div class="article-img-caption">
@@ -447,6 +473,7 @@ $currentUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" 
                                 <span class="font-monospace">TechThaiNews Live Dispatch</span>
                             </div>
                         </div>
+                        <?php endif; ?>
 
                         <!-- Lead Summary Quote -->
                         <?php 

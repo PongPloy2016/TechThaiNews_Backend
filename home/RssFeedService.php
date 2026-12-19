@@ -259,7 +259,8 @@ class RssFeedService {
             foreach ($articles as $art) {
                 if (($art['id'] ?? '') === $id || ($art['link'] ?? '') === $id) {
                     self::enrichArticleDetail($art);
-                    return $art;
+                    $normalized = self::normalizeArticles([$art]);
+                    return $normalized[0] ?? $art;
                 }
             }
         }
@@ -276,7 +277,8 @@ class RssFeedService {
                         foreach ($cached as $art) {
                             if (($art['id'] ?? '') === $id || ($art['link'] ?? '') === $id) {
                                 self::enrichArticleDetail($art);
-                                return $art;
+                                $normalized = self::normalizeArticles([$art]);
+                                return $normalized[0] ?? $art;
                             }
                         }
                     }
@@ -289,7 +291,8 @@ class RssFeedService {
         foreach ($fallbackArticles as $art) {
             if (($art['id'] ?? '') === $id || ($art['link'] ?? '') === $id) {
                 self::enrichArticleDetail($art);
-                return $art;
+                $normalized = self::normalizeArticles([$art]);
+                return $normalized[0] ?? $art;
             }
         }
 
@@ -297,12 +300,23 @@ class RssFeedService {
     }
 
     /**
-     * Fetch rich article details (lead paragraphs, meta description, full text) from source link if needed
+     * Fetch rich article details (lead paragraphs, meta description, full text, embedded video) from source link if needed
      *
      * @param array $article
      * @return void
      */
     public static function enrichArticleDetail(array &$article) {
+        // First extract any video already present in RSS raw_content / description / link
+        if (empty($article['video_url'])) {
+            $fromCache = self::extractVideoFromText(
+                ($article['raw_content'] ?? '') . ' ' . ($article['description'] ?? ''),
+                $article['link'] ?? ''
+            );
+            if (!empty($fromCache['video_url'])) {
+                self::applyVideoInfo($article, $fromCache);
+            }
+        }
+
         $link = $article['link'] ?? '';
         if (empty($link) || !filter_var($link, FILTER_VALIDATE_URL)) {
             return;
@@ -313,8 +327,9 @@ class RssFeedService {
             return;
         }
 
-        // If article already has paragraphs, skip re-fetching
-        if (!empty($article['paragraphs']) && is_array($article['paragraphs']) && count($article['paragraphs']) >= 2) {
+        $hasParagraphs = !empty($article['paragraphs']) && is_array($article['paragraphs']) && count($article['paragraphs']) >= 2;
+        $hasVideo = !empty($article['video_url']);
+        if ($hasParagraphs && $hasVideo) {
             return;
         }
 
@@ -333,6 +348,14 @@ class RssFeedService {
 
         if (!$html || $httpCode >= 400) return;
 
+        // 0. Extract embedded video from source webpage if missing
+        if (empty($article['video_url'])) {
+            $videoFromPage = self::extractVideoFromHtmlPage($html, $link);
+            if (!empty($videoFromPage['video_url'])) {
+                self::applyVideoInfo($article, $videoFromPage);
+            }
+        }
+
         // 1. og:image if empty
         if (empty($article['image']) || !filter_var($article['image'], FILTER_VALIDATE_URL)) {
             if (preg_match('/<meta\s+property=["\']og:image["\']\s+content=["\']([^"\']+)["\']/i', $html, $m)) {
@@ -341,6 +364,10 @@ class RssFeedService {
                     $article['image'] = $img;
                 }
             }
+        }
+
+        if ($hasParagraphs) {
+            return;
         }
 
         // 2. og:description or meta description
@@ -648,8 +675,13 @@ class RssFeedService {
         $timestamp = !empty($pubDateStr) ? strtotime($pubDateStr) : time();
         if ($timestamp <= 0) $timestamp = time();
 
-        // Image extraction
-        $image = self::extractImage($item, $rawDesc . ' ' . $content);
+        // Image & Video extraction
+        $combinedHtml = $rawDesc . ' ' . $content;
+        $videoInfo = self::extractVideoInfo($item, $combinedHtml, $link);
+        $image = self::extractImage($item, $combinedHtml);
+        if (empty($image) && !empty($videoInfo['youtube_id'])) {
+            $image = 'https://img.youtube.com/vi/' . $videoInfo['youtube_id'] . '/hqdefault.jpg';
+        }
 
         // Clean snippet
         $rawClean = trim(preg_replace('/\s+/', ' ', strip_tags($rawDesc)));
@@ -669,6 +701,10 @@ class RssFeedService {
             'full_text'    => $rawClean,
             'raw_content'  => !empty($content) ? $content : $rawDesc,
             'image'        => $image,
+            'video_url'      => $videoInfo['video_url'],
+            'video_type'     => $videoInfo['video_type'],
+            'youtube_id'     => $videoInfo['youtube_id'],
+            'video_duration' => $videoInfo['video_duration'],
             'author'       => $author,
             'source_key'   => $source['key'],
             'source_label' => $source['label'],
@@ -720,7 +756,11 @@ class RssFeedService {
         $timestamp = !empty($dateStr) ? strtotime($dateStr) : time();
         if ($timestamp <= 0) $timestamp = time();
 
+        $videoInfo = self::extractVideoInfo($entry, $rawDesc, $link);
         $image = self::extractImage($entry, $rawDesc);
+        if (empty($image) && !empty($videoInfo['youtube_id'])) {
+            $image = 'https://img.youtube.com/vi/' . $videoInfo['youtube_id'] . '/hqdefault.jpg';
+        }
 
         $rawClean = trim(preg_replace('/\s+/', ' ', strip_tags($rawDesc)));
         $cleanDesc = $rawClean;
@@ -736,6 +776,10 @@ class RssFeedService {
             'full_text'    => $rawClean,
             'raw_content'  => $rawDesc,
             'image'        => $image,
+            'video_url'      => $videoInfo['video_url'],
+            'video_type'     => $videoInfo['video_type'],
+            'youtube_id'     => $videoInfo['youtube_id'],
+            'video_duration' => $videoInfo['video_duration'],
             'author'       => $author,
             'source_key'   => $source['key'],
             'source_label' => $source['label'],
@@ -754,13 +798,22 @@ class RssFeedService {
      * Extract thumbnail image from various RSS tags or HTML content
      */
     private static function extractImage($xmlNode, $htmlContent) {
-        // 1. media:content
+        // 1. media:content & media:group
         $media = $xmlNode->children('media', true);
         if ($media && isset($media->content)) {
             foreach ($media->content as $mc) {
-                $url = (string)$mc->attributes()['url'];
+                $attrs = $mc->attributes();
+                $url = (string)($attrs['url'] ?? '');
+                $type = strtolower((string)($attrs['type'] ?? ''));
+                if ($type !== '' && strpos($type, 'image') === false) {
+                    continue;
+                }
                 if (!empty($url) && self::isValidImg($url)) return $url;
             }
+        }
+        if ($media && isset($media->group) && isset($media->group->thumbnail)) {
+            $url = (string)($media->group->thumbnail->attributes()['url'] ?? '');
+            if (!empty($url) && self::isValidImg($url)) return $url;
         }
 
         // 2. media:thumbnail
@@ -808,7 +861,7 @@ class RssFeedService {
 
     /**
      * Normalize articles loaded from feed or cache
-     * Ensures consistent Thai Buddhist Era date & time format
+     * Ensures consistent Thai Buddhist Era date & time format and extracts video metadata
      */
     public static function normalizeArticles($articles) {
         if (!is_array($articles)) return [];
@@ -818,12 +871,246 @@ class RssFeedService {
             $art['pub_date_thai']     = self::formatThaiDate($ts);
             $art['pub_time_thai']     = self::formatThaiTime($ts);
             $art['pub_datetime_thai'] = $art['time_ago'];
+            if (empty($art['video_url'])) {
+                $videoInfo = self::extractVideoFromText(
+                    ($art['raw_content'] ?? '') . ' ' . ($art['description'] ?? ''),
+                    $art['link'] ?? ''
+                );
+                if (!empty($videoInfo['video_url'])) {
+                    self::applyVideoInfo($art, $videoInfo);
+                }
+            }
+            if (empty($art['image']) && !empty($art['youtube_id'])) {
+                $art['image'] = 'https://img.youtube.com/vi/' . $art['youtube_id'] . '/hqdefault.jpg';
+            }
             if (!empty($art['image'])) {
                 $art['image'] = self::formatSafeImageUrl($art['image']);
             }
         }
         unset($art);
         return $articles;
+    }
+
+    /**
+     * Collect real playable video articles from primary list and all cached feeds
+     */
+    public static function getRecommendedVideos(array $primaryArticles = [], int $limit = 5): array {
+        $candidates = self::normalizeArticles($primaryArticles);
+
+        if (file_exists(self::$cacheDir)) {
+            $files = glob(self::$cacheDir . '/rss_*.json');
+            if ($files) {
+                foreach ($files as $file) {
+                    $content = @file_get_contents($file);
+                    if (!$content) continue;
+                    $cached = json_decode($content, true);
+                    if (is_array($cached) && !empty($cached)) {
+                        $candidates = array_merge($candidates, self::normalizeArticles($cached));
+                    }
+                }
+            }
+        }
+
+        $videos = [];
+        $seen = [];
+        foreach ($candidates as $art) {
+            if (empty($art['video_url'])) {
+                continue;
+            }
+            $dedupKey = !empty($art['youtube_id'])
+                ? 'yt_' . $art['youtube_id']
+                : (!empty($art['video_url']) ? $art['video_url'] : ($art['id'] ?? ''));
+            if (empty($dedupKey) || isset($seen[$dedupKey])) {
+                continue;
+            }
+            $seen[$dedupKey] = true;
+            $videos[] = $art;
+        }
+
+        usort($videos, function ($a, $b) {
+            return ((int)($b['pub_date'] ?? 0)) <=> ((int)($a['pub_date'] ?? 0));
+        });
+
+        return array_slice($videos, 0, $limit);
+    }
+
+    /**
+     * Apply extracted video fields onto an article array
+     */
+    private static function applyVideoInfo(array &$article, array $videoInfo): void {
+        $article['video_url']      = $videoInfo['video_url'] ?? '';
+        $article['video_type']     = $videoInfo['video_type'] ?? '';
+        $article['youtube_id']     = $videoInfo['youtube_id'] ?? '';
+        $article['video_duration'] = $videoInfo['video_duration'] ?? '';
+    }
+
+    /**
+     * Extract video metadata from XML RSS/Atom node + HTML content
+     */
+    private static function extractVideoInfo($xmlNode, string $htmlContent, string $link = ''): array {
+        $empty = [
+            'video_url'      => '',
+            'video_type'     => '',
+            'youtube_id'     => '',
+            'video_duration' => ''
+        ];
+
+        // 1. YouTube Atom namespace <yt:videoId>
+        $ytNs = $xmlNode->children('http://www.youtube.com/xml/schemas/2015');
+        if ($ytNs && !empty($ytNs->videoId)) {
+            $ytId = trim((string)$ytNs->videoId);
+            if (preg_match('/^[A-Za-z0-9_-]{11}$/', $ytId)) {
+                return [
+                    'video_url'      => 'https://www.youtube.com/embed/' . $ytId,
+                    'video_type'     => 'youtube',
+                    'youtube_id'     => $ytId,
+                    'video_duration' => ''
+                ];
+            }
+        }
+
+        // 2. <media:content> / <media:group> video or duration
+        $durationStr = '';
+        $media = $xmlNode->children('media', true);
+        $mediaContents = [];
+        if ($media && isset($media->content)) {
+            foreach ($media->content as $mc) {
+                $mediaContents[] = $mc;
+            }
+        }
+        if ($media && isset($media->group) && isset($media->group->content)) {
+            foreach ($media->group->content as $mc) {
+                $mediaContents[] = $mc;
+            }
+        }
+        foreach ($mediaContents as $mc) {
+            $attrs = $mc->attributes();
+            $url = trim((string)($attrs['url'] ?? ''));
+            $type = strtolower((string)($attrs['type'] ?? ''));
+            $durSec = (int)($attrs['duration'] ?? 0);
+            if ($durSec > 0 && $durationStr === '') {
+                $durationStr = sprintf('%02d:%02d', floor($durSec / 60), $durSec % 60);
+            }
+            if (!empty($url) && (strpos($type, 'video') !== false || preg_match('/\.(mp4|webm|m4v)(\?|$)/i', $url))) {
+                $fromUrl = self::extractVideoFromText($url);
+                if (!empty($fromUrl['video_url'])) {
+                    $fromUrl['video_duration'] = $durationStr;
+                    return $fromUrl;
+                }
+                return [
+                    'video_url'      => $url,
+                    'video_type'     => 'mp4',
+                    'youtube_id'     => '',
+                    'video_duration' => $durationStr
+                ];
+            }
+        }
+
+        // 3. <enclosure type="video/...">
+        if (isset($xmlNode->enclosure)) {
+            $encType = strtolower((string)$xmlNode->enclosure['type']);
+            $encUrl = trim((string)$xmlNode->enclosure['url']);
+            if (!empty($encUrl) && (strpos($encType, 'video') !== false || preg_match('/\.(mp4|webm|m4v)(\?|$)/i', $encUrl))) {
+                return [
+                    'video_url'      => $encUrl,
+                    'video_type'     => 'mp4',
+                    'youtube_id'     => '',
+                    'video_duration' => $durationStr
+                ];
+            }
+        }
+
+        // 4. Fallback: scan HTML content and link
+        $fromText = self::extractVideoFromText($htmlContent, $link);
+        if (!empty($fromText['video_url'])) {
+            if ($durationStr !== '') {
+                $fromText['video_duration'] = $durationStr;
+            }
+            return $fromText;
+        }
+
+        return $empty;
+    }
+
+    /**
+     * Extract embedded video from full HTML webpage (og:video, iframes, video tags)
+     */
+    private static function extractVideoFromHtmlPage(string $html, string $link = ''): array {
+        if (preg_match('/<meta[^>]+(?:property=["\']og:video(?::secure_url|:url)?["\']|name=["\']twitter:player["\'])[^>]+content=["\']([^"\']+)["\']/i', $html, $m)) {
+            $metaUrl = html_entity_decode(trim($m[1]), ENT_QUOTES, 'UTF-8');
+            $parsed = self::extractVideoFromText($metaUrl);
+            if (!empty($parsed['video_url'])) {
+                return $parsed;
+            }
+            if (filter_var($metaUrl, FILTER_VALIDATE_URL) && preg_match('/\.(mp4|webm|m4v)(\?|$)/i', $metaUrl)) {
+                return [
+                    'video_url'      => $metaUrl,
+                    'video_type'     => 'mp4',
+                    'youtube_id'     => '',
+                    'video_duration' => ''
+                ];
+            }
+        }
+
+        return self::extractVideoFromText($html, $link);
+    }
+
+    /**
+     * Extract YouTube, Vimeo, or direct MP4/WebM video URL from text/HTML
+     */
+    public static function extractVideoFromText(string $text, string $link = ''): array {
+        $empty = [
+            'video_url'      => '',
+            'video_type'     => '',
+            'youtube_id'     => '',
+            'video_duration' => ''
+        ];
+
+        $haystack = html_entity_decode($link . ' ' . $text, ENT_QUOTES, 'UTF-8');
+        $haystack = str_replace('\\/', '/', $haystack);
+
+        // 1. YouTube (embed, shorts, watch?v=, youtu.be)
+        $ytPatterns = [
+            '#(?:https?:)?//(?:www\.)?youtube\.com/(?:embed|v|shorts)/([A-Za-z0-9_-]{11})#i',
+            '#(?:https?:)?//(?:www\.|m\.)?youtube\.com/watch\?(?:[^"\'\s<>]*&)?v=([A-Za-z0-9_-]{11})#i',
+            '#(?:https?:)?//youtu\.be/([A-Za-z0-9_-]{11})#i'
+        ];
+        foreach ($ytPatterns as $pattern) {
+            if (preg_match($pattern, $haystack, $m)) {
+                $ytId = $m[1];
+                return [
+                    'video_url'      => 'https://www.youtube.com/embed/' . $ytId,
+                    'video_type'     => 'youtube',
+                    'youtube_id'     => $ytId,
+                    'video_duration' => ''
+                ];
+            }
+        }
+
+        // 2. Vimeo
+        if (preg_match('#(?:https?:)?//(?:player\.)?vimeo\.com/(?:video/)?(\d{6,12})#i', $haystack, $m)) {
+            return [
+                'video_url'      => 'https://player.vimeo.com/video/' . $m[1],
+                'video_type'     => 'vimeo',
+                'youtube_id'     => '',
+                'video_duration' => ''
+            ];
+        }
+
+        // 3. HTML5 <video> or <source> MP4/WebM
+        if (preg_match('/<(?:video|source)[^>]+src=["\']([^"\']+\.(?:mp4|webm|m4v)(?:\?[^"\']*)?)["\']/i', $haystack, $m)) {
+            $mp4Url = trim($m[1]);
+            if (filter_var($mp4Url, FILTER_VALIDATE_URL)) {
+                return [
+                    'video_url'      => $mp4Url,
+                    'video_type'     => 'mp4',
+                    'youtube_id'     => '',
+                    'video_duration' => ''
+                ];
+            }
+        }
+
+        return $empty;
     }
 
     /**
