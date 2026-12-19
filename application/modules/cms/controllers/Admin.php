@@ -729,6 +729,81 @@ class Admin extends ADMIN_Controller {
         $this->load->view(AdminPanel::TemplatePath."/include/footer");
     }
 
+    public function push_notifications(){
+        if(!$this->mUserBrowser->isLogged()){
+            redirect(site_url("user/login"));
+            return;
+        }
+
+        $homeDir = FCPATH . 'home/';
+        $data = [
+            'pushStatus'     => [],
+            'recentArticles' => [],
+        ];
+
+        if (file_exists($homeDir . 'config.php')) {
+            require_once $homeDir . 'config.php';
+            require_once $homeDir . 'SupabaseFeedService.php';
+            require_once $homeDir . 'RssFeedService.php';
+            require_once $homeDir . 'NewsPushService.php';
+
+            if ($this->input->post('send_custom_push')) {
+                $res = NewsPushService::sendCustomPush([
+                    'title'              => $this->input->post('push_title') ?? '',
+                    'body'               => $this->input->post('push_body') ?? '',
+                    'image'              => $this->input->post('push_image') ?? '',
+                    'link'               => $this->input->post('push_link') ?? '',
+                    'article_id'         => $this->input->post('push_article_id') ?? '',
+                    'group_key'          => $this->input->post('push_group_key') ?? 'tech-business',
+                    'target_type'        => $this->input->post('target_type') ?? 'topic',
+                    'target_value'       => $this->input->post('target_value') ?? '',
+                    'sync_breaking_news' => !empty($this->input->post('sync_breaking_news')),
+                ]);
+                $this->session->set_flashdata(
+                    !empty($res['success']) ? 'success' : 'error',
+                    !empty($res['success'])
+                        ? ('ส่งแจ้งเตือนสำเร็จ! (' . ($res['message_id'] ?: $res['message']) . ')')
+                        : ('ส่งไม่สำเร็จ: ' . ($res['error'] ?? 'Unknown error'))
+                );
+                redirect(admin_url("push_notifications"));
+                return;
+            }
+
+            if ($this->input->post('test_mobile_push')) {
+                $res = NewsPushService::runCron(['force_test' => true]);
+                $this->session->set_flashdata(
+                    !empty($res['success']) ? 'success' : 'error',
+                    $res['message'] ?? 'Test push completed'
+                );
+                redirect(admin_url("push_notifications"));
+                return;
+            }
+
+            if ($this->input->post('seed_mobile_push')) {
+                $res = NewsPushService::runCron(['seed_only' => true]);
+                $this->session->set_flashdata(
+                    !empty($res['success']) ? 'success' : 'error',
+                    $res['message'] ?? 'Seed completed'
+                );
+                redirect(admin_url("push_notifications"));
+                return;
+            }
+
+            $data['pushStatus'] = NewsPushService::getStatus();
+            $allArts = RssFeedService::getAllArticles(false, 20);
+            $data['recentArticles'] = array_values(array_filter($allArts, function ($a) {
+                $id = (string)($a['id'] ?? '');
+                return $id !== '' && strpos($id, 'emer-') !== 0;
+            }));
+        }
+
+        $data['title'] = _lang("Push Notification Studio (FCM)");
+
+        $this->load->view(AdminPanel::TemplatePath."/include/header", $data);
+        $this->load->view(AdminPanel::TemplatePath."/push_notifications", $data);
+        $this->load->view(AdminPanel::TemplatePath."/include/footer");
+    }
+
     public function theme_settings(){
         if(!$this->mUserBrowser->isLogged()){
             redirect(site_url("user/login"));

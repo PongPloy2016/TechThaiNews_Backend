@@ -8,7 +8,7 @@ $uri_child = $this->uri->segment(4);
 $currentPage = $uri_m ?: '';
 $isDashboardActive = ($currentPage === '' || $currentPage === 'index' || $currentPage === 'home');
 
-$isNewsActive     = in_array($currentPage, ["feed_groups", "feed_sources", "bookmarks", "broadcast"]);
+$isNewsActive     = in_array($currentPage, ["feed_groups", "feed_sources", "bookmarks", "broadcast", "push_notifications"]);
 $isAudienceActive = in_array($currentPage, ["bookmarks", "feedbacks"]);
 $isSystemActive   = in_array($currentPage, ["theme_settings", "cache_manager", "app_settings"]);
 ?>
@@ -49,6 +49,9 @@ $isSystemActive   = in_array($currentPage, ["theme_settings", "cache_manager", "
             </li>
             <li class="<?= $currentPage == "broadcast" ? 'active' : '' ?>">
                 <a href="<?= admin_url("broadcast") ?>"><i class="mdi mdi-bullhorn"></i> &nbsp;<span>ประกาศ & ข่าวด่วน (Broadcast)</span></a>
+            </li>
+            <li class="<?= $currentPage == "push_notifications" ? 'active' : '' ?>">
+                <a href="<?= admin_url("push_notifications") ?>"><i class="mdi mdi-bell-ring-outline"></i> &nbsp;<span>ยิงแจ้งเตือนมือถือ (Push Studio)</span></a>
             </li>
         </ul>
     </li>

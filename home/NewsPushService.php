@@ -320,9 +320,132 @@ class NewsPushService {
      */
     public static function sendArticleNotification(array $article, ?array $config = null): array {
         $config = $config ?? self::getConfig();
+        $payloadBase = self::buildFcmMessagePayload($article, $config);
+        $targets = self::resolveTargets($config);
+
+        return self::dispatchFcmPayload($payloadBase, $targets, $config);
+    }
+
+    /**
+     * Send a custom push notification from Admin Push Studio (to a Topic or single Device Token)
+     *
+     * @param array $input ['title', 'body', 'image', 'link', 'article_id', 'group_key', 'target_type', 'target_value', 'sync_breaking_news']
+     * @return array
+     */
+    public static function sendCustomPush(array $input): array {
+        $title = trim((string)($input['title'] ?? ''));
+        $body  = trim((string)($input['body'] ?? ''));
+        if ($title === '' || $body === '') {
+            return ['success' => false, 'error' => 'กรุณากรอกทั้งหัวข้อ (Title) และข้อความแจ้งเตือน (Body)'];
+        }
+
+        $config = self::getConfig();
+        $targetType  = ($input['target_type'] ?? 'topic') === 'token' ? 'token' : 'topic';
+        $targetValue = trim((string)($input['target_value'] ?? ''));
+        if ($targetType === 'topic' && $targetValue === '') {
+            $targetValue = trim((string)($config['fcm_topic'] ?? 'all'));
+        }
+        if ($targetValue === '') {
+            return ['success' => false, 'error' => 'กรุณาระบุชื่อ Topic หรือ Device Token ปลายทาง'];
+        }
+
+        $image     = trim((string)($input['image'] ?? ''));
+        $link      = trim((string)($input['link'] ?? ''));
+        $articleId = trim((string)($input['article_id'] ?? ''));
+        $groupKey  = trim((string)($input['group_key'] ?? 'tech-business'));
+        $baseUrl   = defined('BASE_URL') ? rtrim(BASE_URL, '/') : 'https://www.pongploydev.xyz/TechThaiNews';
+        $detailUrl = trim((string)($input['detail_url'] ?? ''));
+        if ($detailUrl === '') {
+            $detailUrl = $articleId !== ''
+                ? ($baseUrl . '/news_detail.php?id=' . urlencode($articleId) . '&group=' . urlencode($groupKey))
+                : ($link !== '' ? $link : $baseUrl . '/');
+        }
+
+        $notification = [
+            'title' => mb_strlen($title, 'UTF-8') > 120 ? mb_substr($title, 0, 117, 'UTF-8') . '...' : $title,
+            'body'  => mb_strlen($body, 'UTF-8') > 240 ? mb_substr($body, 0, 237, 'UTF-8') . '...' : $body,
+        ];
+        if ($image !== '' && stripos($image, 'https://') === 0) {
+            $notification['image'] = $image;
+        }
+
+        $androidNotification = ['sound' => 'default'];
+        $channelId = trim((string)($config['fcm_channel_id'] ?? ''));
+        if ($channelId !== '') {
+            $androidNotification['channel_id'] = $channelId;
+        }
+
+        $payloadBase = [
+            'notification' => $notification,
+            'data' => [
+                'click_action' => 'FLUTTER_NOTIFICATION_CLICK',
+                'type'         => $articleId !== '' ? 'news_article' : 'manual_broadcast',
+                'article_id'   => $articleId,
+                'group_key'    => $groupKey,
+                'title'        => $title,
+                'body'         => $body,
+                'source_label' => 'TechThaiNews',
+                'link'         => $link !== '' ? $link : $detailUrl,
+                'detail_url'   => $detailUrl,
+                'image'        => $image,
+                'video_url'    => '',
+            ],
+            'android' => [
+                'priority'     => 'high',
+                'notification' => $androidNotification,
+            ],
+            'apns' => [
+                'headers' => ['apns-priority' => '10'],
+                'payload' => ['aps' => ['sound' => 'default', 'mutable-content' => 1]],
+            ],
+        ];
+
+        $targets = [[$targetType => $targetValue]];
+        $res = self::dispatchFcmPayload($payloadBase, $targets, $config);
+
+        $state = self::loadState();
+        $nowIso = date('c');
+        if (!empty($res['success'])) {
+            $state['last_pushed_at'] = $nowIso;
+            self::appendLog($state, [
+                'time'    => $nowIso,
+                'status'  => 'manual_sent',
+                'title'   => $title,
+                'message' => "Target {$targetType}: {$targetValue} (" . ($res['message_id'] ?: 'OK') . ")",
+            ]);
+            if (!empty($input['sync_breaking_news'])) {
+                $settings = SupabaseFeedService::getAppSettings();
+                if (is_array($settings)) {
+                    $settings['breaking_news_active'] = true;
+                    $settings['breaking_news_text']   = $title . ' • ' . $body;
+                    $settings['breaking_news_url']    = $link !== '' ? $link : $detailUrl;
+                    SupabaseFeedService::updateAppSettings($settings);
+                }
+            }
+        } else {
+            self::appendLog($state, [
+                'time'    => $nowIso,
+                'status'  => 'error',
+                'title'   => $title,
+                'message' => $res['error'] ?? 'Manual push failed',
+            ]);
+        }
+        self::saveState($state);
+
+        return $res;
+    }
+
+    /**
+     * Dispatch a prepared FCM v1 payload to one or more targets
+     */
+    private static function dispatchFcmPayload(array $payloadBase, array $targets, array $config): array {
         $saInfo = self::readServiceAccount($config['service_account_path'] ?? '');
         if (!$saInfo['valid']) {
             return ['success' => false, 'error' => $saInfo['error']];
+        }
+
+        if (empty($targets)) {
+            return ['success' => false, 'error' => 'No fcm_topic or device tokens configured'];
         }
 
         $tokenRes = self::fetchGoogleAccessToken($saInfo['data']);
@@ -332,14 +455,7 @@ class NewsPushService {
 
         $accessToken = $tokenRes['access_token'];
         $projectId   = $saInfo['project_id'];
-        $payloadBase = self::buildFcmMessagePayload($article, $config);
-
-        $targets = self::resolveTargets($config);
-        if (empty($targets)) {
-            return ['success' => false, 'error' => 'No fcm_topic or device tokens configured'];
-        }
-
-        $endpoint = 'https://fcm.googleapis.com/v1/projects/' . rawurlencode($projectId) . '/messages:send';
+        $endpoint    = 'https://fcm.googleapis.com/v1/projects/' . rawurlencode($projectId) . '/messages:send';
         $lastMessageId = '';
         $sentCount = 0;
         $errors = [];
@@ -393,7 +509,7 @@ class NewsPushService {
         $detailUrl = $baseUrl . '/news_detail.php?id=' . urlencode($articleId) . '&group=' . urlencode($groupKey);
 
         $notification = [
-            'title' => 'มีข่าวใหม่ให้อัปเดต • ' . $sourceLabel,
+            'title' => $sourceLabel,
             'body'  => mb_strlen($title, 'UTF-8') > 140 ? mb_substr($title, 0, 137, 'UTF-8') . '...' : $title,
         ];
         if (!empty($image) && stripos($image, 'https://') === 0) {
@@ -476,7 +592,7 @@ class NewsPushService {
             return;
         }
         $settings['breaking_news_active'] = true;
-        $settings['breaking_news_text']   = 'ข่าวใหม่ให้อัปเดต • ' . trim(($article['source_label'] ?? '') . ': ' . ($article['title'] ?? ''));
+        $settings['breaking_news_text']   = trim(($article['source_label'] ?? 'TechThaiNews') . ' : ' . ($article['title'] ?? ''));
         $settings['breaking_news_url']    = $article['link'] ?? '';
         SupabaseFeedService::updateAppSettings($settings);
     }

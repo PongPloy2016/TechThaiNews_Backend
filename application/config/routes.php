@@ -50,6 +50,7 @@ $route[__ADMIN.'/feedbacks']     = "cms/admin/feedbacks";
 $route[__ADMIN.'/bookmarks']     = "cms/admin/bookmarks";
 $route[__ADMIN.'/cache_manager'] = "cms/admin/cache_manager";
 $route[__ADMIN.'/broadcast']     = "cms/admin/broadcast";
+$route[__ADMIN.'/push_notifications'] = "cms/admin/push_notifications";
 $route[__ADMIN.'/theme_settings'] = "cms/admin/theme_settings";
 $route[__ADMIN.'/(.+)/(.+)']   = "$1/admin/$2";
 $route[__ADMIN.'/(.+)/(.+)/(.+)']   = "$1/admin/$2/$3";

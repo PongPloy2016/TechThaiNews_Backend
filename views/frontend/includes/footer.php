@@ -110,7 +110,7 @@
     <div id="liveNewsUpdateToast" class="toast border-0 shadow-lg" role="alert" aria-live="polite" aria-atomic="true" data-bs-autohide="false" style="background-color: var(--bg-surface); color: var(--text-heading); border: 1px solid var(--border-subtle) !important; border-radius: var(--radius-md); overflow: hidden;">
         <div class="toast-header border-bottom" style="background-color: var(--bg-surface-elevated); color: var(--text-heading); border-color: var(--border-subtle) !important;">
             <span class="badge bg-danger me-2" id="liveNewsToastCount">ใหม่</span>
-            <strong class="me-auto" id="liveNewsToastHeading" style="font-size: 0.88rem;">มีข่าวใหม่ให้อัปเดต</strong>
+            <strong class="me-auto" id="liveNewsToastHeading" style="font-size: 0.88rem;">ข่าวล่าสุด</strong>
             <small class="text-muted" id="liveNewsToastSource"></small>
             <button type="button" class="btn-close ms-2" data-bs-dismiss="toast" aria-label="Close"></button>
         </div>
@@ -199,8 +199,9 @@ foreach (($articles ?? []) as $_artCandidate) {
     function fireBrowserNotification(newCount, latest) {
         if (!isNotifyEnabled() || !latest) return;
         try {
-            var n = new Notification('มีข่าวใหม่ให้อัปเดต (' + newCount + ' ข่าว) • TechThaiNews', {
-                body: (latest.source_label ? latest.source_label + ': ' : '') + latest.title,
+            var src = latest.source_label || 'TechThaiNews';
+            var n = new Notification(src + ' : ' + latest.title, {
+                body: newCount > 1 ? ('และอีก ' + (newCount - 1) + ' ข่าวใหม่บน TechThaiNews') : 'คลิกเพื่ออ่านข่าวฉบับเต็ม',
                 icon: 'assets/images/logo-mark.png',
                 tag: 'techthainews-new-article'
             });
@@ -242,9 +243,9 @@ foreach (($articles ?? []) as $_artCandidate) {
                     }
 
                     showToastAlert(
-                        'มีข่าวใหม่ให้อัปเดต (' + data.new_count + ' ข่าว)',
+                        (data.latest.source_label || 'TechThaiNews') + ' : ข่าวใหม่ (' + data.new_count + ')',
                         '+' + data.new_count,
-                        data.latest.source_label,
+                        data.latest.time_ago || '',
                         data.latest.title,
                         data.latest.detail_url,
                         true
@@ -260,9 +261,9 @@ foreach (($articles ?? []) as $_artCandidate) {
         notifyBtn.addEventListener('click', function() {
             if (hasPendingUpdates && pendingLatest) {
                 showToastAlert(
-                    'มีข่าวใหม่ให้อัปเดต',
+                    (pendingLatest.source_label || 'TechThaiNews') + ' : ข่าวใหม่',
                     notifyDot ? notifyDot.textContent : 'ใหม่',
-                    pendingLatest.source_label,
+                    pendingLatest.time_ago || '',
                     pendingLatest.title,
                     pendingLatest.detail_url,
                     true
