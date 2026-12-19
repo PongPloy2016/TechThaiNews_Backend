@@ -29,18 +29,8 @@ if (count($sideArticles) < 6 && $totalArts > 0) {
     }
 }
 
-// 3. Recommended Videos (5 articles)
-$videoArticles = array_slice($allArts, count($carouselArticles) + 6, 5);
-if (count($videoArticles) < 5 && $totalArts > 0) {
-    $idx = 1;
-    while (count($videoArticles) < 5) {
-        $videoArticles[] = $allArts[($idx + 3) % $totalArts];
-        $idx++;
-    }
-}
-
-// Realistic video durations to display (matching 01:07, 12:25, 10:21 in reference)
-$sampleDurations = ['01:07', '12:25', '10:21', '13:11', '04:15', '06:30', '02:45', '08:12'];
+// 3. Recommended Videos (only articles with real playable videos)
+$videoArticles = RssFeedService::getRecommendedVideos($allArts, 5);
 
 // Author avatars array for variety
 $sampleAvatars = [
@@ -137,6 +127,7 @@ $sampleAvatars = [
     </section>
 
     <!-- ==================== 3. RECOMMENDED VIDEOS SECTION ==================== -->
+    <?php if (!empty($videoArticles)): ?>
     <section class="recommended-videos-section">
         <div class="videos-header-row">
             <h3 class="videos-title">
@@ -150,24 +141,34 @@ $sampleAvatars = [
         <div class="videos-grid-row">
             <?php foreach ($videoArticles as $vIdx => $video): 
                 $vThumb = getVarientThumbnail($video, $vIdx + 12);
-                $vDuration = $sampleDurations[$vIdx % count($sampleDurations)];
+                $vBadge = !empty($video['video_duration'])
+                    ? $video['video_duration']
+                    : (($video['video_type'] ?? '') === 'youtube' ? 'YouTube' : 'VIDEO');
                 $vCat = !empty($video['group_label']) ? $video['group_label'] : 'TECHNOLOGY';
                 $cleanVCat = strtoupper(trim(preg_replace('/[\x{1F600}-\x{1F64F}\x{1F300}-\x{1F5FF}\x{1F680}-\x{1F6FF}\x{2600}-\x{26FF}\x{2700}-\x{27BF}]/u', '', $vCat)));
                 $vDate = !empty($video['time_ago']) ? $video['time_ago'] : 'วันนี้';
+                $detailHref = 'news_detail.php?id=' . urlencode($video['id']) . '&group=' . urlencode($video['group_key'] ?? $currentGroupKey);
             ?>
                 <article class="video-card-item">
-                    <a href="news_detail.php?id=<?php echo urlencode($video['id']); ?>&group=<?php echo urlencode($video['group_key'] ?? $currentGroupKey); ?>" class="video-thumb-container">
+                    <a href="<?php echo htmlspecialchars($detailHref); ?>"
+                       class="video-thumb-container js-open-video-modal"
+                       data-video-url="<?php echo htmlspecialchars($video['video_url']); ?>"
+                       data-video-type="<?php echo htmlspecialchars($video['video_type'] ?? 'youtube'); ?>"
+                       data-video-title="<?php echo htmlspecialchars($video['title']); ?>"
+                       data-video-source="<?php echo htmlspecialchars($video['source_label'] ?? ''); ?>"
+                       data-video-date="<?php echo htmlspecialchars($vDate); ?>"
+                       data-detail-url="<?php echo htmlspecialchars($detailHref); ?>">
                         <img src="<?php echo htmlspecialchars($vThumb); ?>" alt="<?php echo htmlspecialchars($video['title']); ?>" class="video-thumb-img" loading="lazy" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&auto=format&fit=crop&q=80';">
                         <div class="video-thumb-overlay"></div>
                         <div class="video-play-icon">
                             <i class="bi bi-play-fill"></i>
                         </div>
-                        <span class="video-duration-tag"><?php echo $vDuration; ?></span>
+                        <span class="video-duration-tag"><?php echo htmlspecialchars($vBadge); ?></span>
                     </a>
 
                     <div class="video-card-body">
                         <h4 class="video-card-title">
-                            <a href="news_detail.php?id=<?php echo urlencode($video['id']); ?>&group=<?php echo urlencode($video['group_key'] ?? $currentGroupKey); ?>" class="text-decoration-none" style="color: inherit;">
+                            <a href="<?php echo htmlspecialchars($detailHref); ?>" class="text-decoration-none" style="color: inherit;">
                                 <?php echo htmlspecialchars($video['title']); ?>
                             </a>
                         </h4>
@@ -182,6 +183,31 @@ $sampleAvatars = [
             <?php endforeach; ?>
         </div>
     </section>
+
+    <!-- Inline Recommended Video Player Modal -->
+    <div class="modal fade" id="recommendedVideoModal" tabindex="-1" aria-labelledby="recommendedVideoModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="background-color: var(--bg-surface); color: var(--text-heading); border-radius: var(--radius-lg); overflow: hidden;">
+                <div class="modal-header border-bottom" style="border-color: var(--border-subtle) !important;">
+                    <div class="pe-3">
+                        <h5 class="modal-title fw-bold mb-1" id="recommendedVideoModalTitle" style="font-size: 1.05rem;">วิดีโอแนะนำ</h5>
+                        <div class="small text-muted" id="recommendedVideoModalMeta"></div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0 bg-black">
+                    <div class="ratio ratio-16x9" id="recommendedVideoPlayerWrap"></div>
+                </div>
+                <div class="modal-footer border-top justify-content-between" style="border-color: var(--border-subtle) !important;">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">ปิดหน้าต่าง</button>
+                    <a href="#" id="recommendedVideoDetailLink" class="btn btn-sm text-white fw-semibold px-3" style="background-color: var(--accent-brand); border: none;">
+                        อ่านข่าวฉบับเต็ม <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
     <?php endif; ?>
 </div>
 
@@ -291,6 +317,76 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Launch auto slide cycle
     startTimer();
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    const modalEl = document.getElementById('recommendedVideoModal');
+    const playerWrap = document.getElementById('recommendedVideoPlayerWrap');
+    const titleEl = document.getElementById('recommendedVideoModalTitle');
+    const metaEl = document.getElementById('recommendedVideoModalMeta');
+    const detailLinkEl = document.getElementById('recommendedVideoDetailLink');
+
+    if (!modalEl || !playerWrap) return;
+
+    function buildEmbedUrl(url, type) {
+        if (!url) return '';
+        if (type === 'youtube' || type === 'vimeo') {
+            const sep = url.indexOf('?') === -1 ? '?' : '&';
+            return url + sep + 'autoplay=1&rel=0';
+        }
+        return url;
+    }
+
+    document.querySelectorAll('.js-open-video-modal').forEach(function(trigger) {
+        trigger.addEventListener('click', function(e) {
+            if (typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+                return;
+            }
+            e.preventDefault();
+
+            const videoUrl = this.getAttribute('data-video-url') || '';
+            const videoType = this.getAttribute('data-video-type') || 'youtube';
+            const title = this.getAttribute('data-video-title') || '';
+            const source = this.getAttribute('data-video-source') || '';
+            const date = this.getAttribute('data-video-date') || '';
+            const detailUrl = this.getAttribute('data-detail-url') || '#';
+
+            titleEl.textContent = title;
+            metaEl.textContent = [source, date].filter(Boolean).join(' • ');
+            detailLinkEl.setAttribute('href', detailUrl);
+
+            playerWrap.innerHTML = '';
+            if (videoType === 'mp4') {
+                const videoEl = document.createElement('video');
+                videoEl.controls = true;
+                videoEl.autoplay = true;
+                videoEl.playsInline = true;
+                videoEl.style.width = '100%';
+                videoEl.style.height = '100%';
+                videoEl.style.background = '#000';
+                const sourceEl = document.createElement('source');
+                sourceEl.src = videoUrl;
+                sourceEl.type = 'video/mp4';
+                videoEl.appendChild(sourceEl);
+                playerWrap.appendChild(videoEl);
+            } else {
+                const iframe = document.createElement('iframe');
+                iframe.src = buildEmbedUrl(videoUrl, videoType);
+                iframe.title = title;
+                iframe.allowFullscreen = true;
+                iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+                iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                iframe.style.border = '0';
+                playerWrap.appendChild(iframe);
+            }
+
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        });
+    });
+
+    modalEl.addEventListener('hidden.bs.modal', function() {
+        playerWrap.innerHTML = '';
+    });
 });
 </script>
 
