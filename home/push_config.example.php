@@ -12,6 +12,9 @@ return [
     // Default FCM topic that your mobile app subscribes to (e.g. 'all', 'news', 'breaking_news')
     'fcm_topic' => 'all',
 
+    // Optional: Android notification channel ID (leave '' to use the app's default FCM channel)
+    'fcm_channel_id' => '',
+
     // Optional: Supabase table holding per-device FCM tokens (leave '' to use FCM topic only)
     // Expected columns: token (or fcm_token)
     'supabase_token_table' => '',

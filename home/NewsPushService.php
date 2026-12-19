@@ -23,6 +23,7 @@ class NewsPushService {
         $defaults = [
             'service_account_path'    => dirname(__DIR__) . '/config/firebase_service_account.json',
             'fcm_topic'               => 'all',
+            'fcm_channel_id'          => '',
             'supabase_token_table'    => '',
             'update_breaking_news'    => false,
             'cron_secret_token'       => self::$defaultTokenPlaceholder,
@@ -331,7 +332,7 @@ class NewsPushService {
 
         $accessToken = $tokenRes['access_token'];
         $projectId   = $saInfo['project_id'];
-        $payloadBase = self::buildFcmMessagePayload($article);
+        $payloadBase = self::buildFcmMessagePayload($article, $config);
 
         $targets = self::resolveTargets($config);
         if (empty($targets)) {
@@ -379,7 +380,7 @@ class NewsPushService {
      * @param array $article
      * @return array
      */
-    public static function buildFcmMessagePayload(array $article): array {
+    public static function buildFcmMessagePayload(array $article, array $config = []): array {
         $sourceLabel = trim((string)($article['source_label'] ?? 'TechThaiNews'));
         $title       = trim((string)($article['title'] ?? 'มีข่าวใหม่'));
         $articleId   = (string)($article['id'] ?? '');
@@ -399,6 +400,14 @@ class NewsPushService {
             $notification['image'] = $image;
         }
 
+        $androidNotification = [
+            'sound' => 'default',
+        ];
+        $channelId = trim((string)($config['fcm_channel_id'] ?? ''));
+        if ($channelId !== '') {
+            $androidNotification['channel_id'] = $channelId;
+        }
+
         return [
             'notification' => $notification,
             'data' => [
@@ -414,11 +423,8 @@ class NewsPushService {
                 'video_url'    => $videoUrl,
             ],
             'android' => [
-                'priority' => 'high',
-                'notification' => [
-                    'channel_id' => 'high_importance_channel',
-                    'sound'      => 'default',
-                ],
+                'priority'     => 'high',
+                'notification' => $androidNotification,
             ],
             'apns' => [
                 'headers' => [
