@@ -68,7 +68,7 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ${{ secrets.FTP_PROTOCOL || 'ftp' }}
           port: 21
-          server-dir: /domains/pongploydev.xyz/public_html/TechThaiNews/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || '/domains/pongploydev.xyz/public_html/TechThaiNews/' }}
           dangerous-clean-slate: false
           exclude: |
             **/.git*
