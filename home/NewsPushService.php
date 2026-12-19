@@ -393,7 +393,7 @@ class NewsPushService {
         $detailUrl = $baseUrl . '/news_detail.php?id=' . urlencode($articleId) . '&group=' . urlencode($groupKey);
 
         $notification = [
-            'title' => $sourceLabel . ' • ข่าวใหม่',
+            'title' => 'มีข่าวใหม่ให้อัปเดต • ' . $sourceLabel,
             'body'  => mb_strlen($title, 'UTF-8') > 140 ? mb_substr($title, 0, 137, 'UTF-8') . '...' : $title,
         ];
         if (!empty($image) && stripos($image, 'https://') === 0) {
@@ -476,7 +476,7 @@ class NewsPushService {
             return;
         }
         $settings['breaking_news_active'] = true;
-        $settings['breaking_news_text']   = trim(($article['source_label'] ?? '') . ': ' . ($article['title'] ?? ''));
+        $settings['breaking_news_text']   = 'ข่าวใหม่ให้อัปเดต • ' . trim(($article['source_label'] ?? '') . ': ' . ($article['title'] ?? ''));
         $settings['breaking_news_url']    = $article['link'] ?? '';
         SupabaseFeedService::updateAppSettings($settings);
     }
