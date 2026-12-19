@@ -54,6 +54,16 @@ try {
     } else {
         // Fallback to frontend view with bundled data
         $page_title = 'TechThaiNews • The Digital Chronicle';
+        require_once __DIR__ . '/home/config.php';
+        require_once __DIR__ . '/home/SupabaseFeedService.php';
+        require_once __DIR__ . '/home/RssFeedService.php';
+        $groups = class_exists('SupabaseFeedService') ? SupabaseFeedService::getDefaultFeedGroups() : [];
+        $currentGroupKey = 'all';
+        $currentGroupLabel = 'รวมทุกหมวดหมู่';
+        $sourcesInGroup = class_exists('SupabaseFeedService') ? SupabaseFeedService::getDefaultFeedSources() : [];
+        $articles = class_exists('RssFeedService') ? RssFeedService::getAllArticles(false, 80) : [];
+        $articlesByGroup = [];
+        $isAllCategories = true;
         @require_once __DIR__ . '/views/frontend/home.php';
     }
 }

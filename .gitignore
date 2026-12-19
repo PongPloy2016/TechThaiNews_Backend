@@ -79,6 +79,8 @@ uploads/files/*
 uploads/images/*
 uploads/translates/*
 config/config.php
+config/config.backup.php
+.vscode/sftp.json
 .DS_Store
 logs/*.log
 home/config.local.php
