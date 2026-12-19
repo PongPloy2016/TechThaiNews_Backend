@@ -10,13 +10,13 @@ $saReady        = !empty($pushStatus['service_account_ready']);
 $defaultTopic   = $pushStatus['fcm_topic'] ?? 'all';
 $recentLogs     = $pushStatus['recent_logs'] ?? [];
 
-$defaultTitle = 'มีข่าวใหม่ให้อัปเดต • TechThaiNews';
+$defaultTitle = 'TechThaiNews';
 $defaultBody  = 'อัปเดตข่าวเทคโนโลยี ปัญญาประดิษฐ์ และแกดเจ็ตล่าสุด อ่านรายละเอียดได้เลย';
 $defaultImage = '';
 $defaultLink  = defined('BASE_URL') ? rtrim(BASE_URL, '/') . '/' : 'https://www.pongploydev.xyz/TechThaiNews/';
 if (!empty($recentArticles[0])) {
     $first = $recentArticles[0];
-    $defaultTitle = 'มีข่าวใหม่ให้อัปเดต • ' . ($first['source_label'] ?? 'TechThaiNews');
+    $defaultTitle = $first['source_label'] ?? 'TechThaiNews';
     $defaultBody  = $first['title'] ?? $defaultBody;
     $defaultImage = RssFeedService::getThumbnail($first, 0);
     $defaultLink  = (defined('BASE_URL') ? rtrim(BASE_URL, '/') : 'https://www.pongploydev.xyz/TechThaiNews')
@@ -250,7 +250,7 @@ if (!empty($recentArticles[0])) {
                                     . '&group=' . urlencode((string)($art['group_key'] ?? 'tech-business'));
                             ?>
                                 <option value="<?= htmlspecialchars($art['id'] ?? '') ?>"
-                                        data-title="<?= htmlspecialchars('มีข่าวใหม่ให้อัปเดต • ' . ($art['source_label'] ?? 'TechThaiNews')) ?>"
+                                        data-title="<?= htmlspecialchars($art['source_label'] ?? 'TechThaiNews') ?>"
                                         data-body="<?= htmlspecialchars($art['title'] ?? '') ?>"
                                         data-image="<?= htmlspecialchars($artImg) ?>"
                                         data-link="<?= htmlspecialchars($artDetailUrl) ?>"
