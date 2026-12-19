@@ -46,6 +46,10 @@
                 <button type="button" class="btn btn-sm d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold text-white" style="background-color: var(--accent-brand); border: none; border-radius: 999px; font-size: 0.82rem;" data-bs-toggle="modal" data-bs-target="#modalAddSource">
                     <i class="bi bi-plus-lg"></i> แนะนำฟีดข่าว
                 </button>
+                <button type="button" id="btnNewsNotifyToggle" class="btn btn-sm btn-outline-secondary border-0 position-relative d-inline-flex align-items-center justify-content-center p-2" title="เปิด/ปิด แจ้งเตือนเมื่อมีข่าวใหม่" aria-label="แจ้งเตือนข่าวใหม่">
+                    <i class="bi bi-bell fs-5" id="newsNotifyIcon"></i>
+                    <span id="newsNotifyDot" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display: none; font-size: 0.62rem; padding: 3px 5px;">ใหม่</span>
+                </button>
                 <a href="index.php?refresh=1" class="btn btn-sm btn-outline-secondary border-0 d-inline-flex align-items-center gap-1 p-2" title="อัปเดตข้อมูลสด">
                     <i class="bi bi-arrow-clockwise fs-5"></i>
                 </a>
