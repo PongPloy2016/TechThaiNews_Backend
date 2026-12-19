@@ -1,0 +1,89 @@
+name: CI/CD - Lint & Deploy to DirectAdmin
+
+on:
+  push:
+    branches:
+      - master
+      - funtions/admin
+      - dev
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: PHP Syntax & Config Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+
+      - name: Check PHP syntax (root, home, contact, views, core, config)
+        run: |
+          set -e
+          for f in *.php; do
+            [ -f "$f" ] && php -l "$f"
+          done
+          find home contact views application/core application/config -name "*.php" -print0 | xargs -0 -n 1 php -l
+
+      - name: Validate composer.json
+        run: php -r 'json_decode(file_get_contents("composer.json"), false, 512, JSON_THROW_ON_ERROR); echo "composer.json valid\n";'
+
+  deploy:
+    name: Deploy to pongploydev.xyz (FTP)
+    needs: ci
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/funtions/admin'))
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify required GitHub Secrets
+        env:
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          if [ -z "$FTP_PASSWORD" ]; then
+            echo "::error::Missing GitHub Secret FTP_PASSWORD. Go to Settings -> Secrets and variables -> Actions and add FTP_PASSWORD (and optionally FTP_SERVER, FTP_USERNAME, FTP_PROTOCOL)."
+            exit 1
+          fi
+
+      - name: Sync files via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER || 'cloud.defaultserver.net' }}
+          username: ${{ secrets.FTP_USERNAME || 'uftxobuw' }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ secrets.FTP_PROTOCOL || 'ftp' }}
+          port: 21
+          server-dir: ${{ secrets.FTP_SERVER_DIR || '/domains/pongploydev.xyz/public_html/TechThaiNews/' }}
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/.vscode/**
+            **/.DS_Store
+            **/node_modules/**
+            config/config.php
+            config/config.backup.php
+            home/config.local.php
+            contact/config.local.php
+            home/cache/**
+            logs/**
+            application/logs/**
+            application/cache/sessions/**
+            uploads/**
+            cookies.txt

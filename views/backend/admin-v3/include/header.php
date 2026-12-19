@@ -170,6 +170,13 @@
             box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
             flex-shrink: 0;
             line-height: 1;
+            overflow: hidden;
+        }
+        .admin-brand-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
         .admin-brand-text {
             font-size: 16px;
@@ -189,7 +196,106 @@
             background: #f1f5f9 !important;
         }
 
-        /* 🖤 Ultra-Premium Dark Sidebar */
+        /* 🖤 Ultra-Premium Dark Sidebar with Optimized 265px Width */
+        @media (min-width: 768px) {
+            .main-sidebar, .left-side {
+                width: 265px !important;
+            }
+            .main-header .logo {
+                width: 265px !important;
+            }
+            .main-header .navbar {
+                margin-left: 265px !important;
+            }
+            .content-wrapper, .right-side, .main-footer {
+                margin-left: 265px !important;
+            }
+        }
+        @media (max-width: 767px) {
+            .main-sidebar, .left-side {
+                width: 265px !important;
+                -webkit-transform: translate(-265px, 0) !important;
+                -ms-transform: translate(-265px, 0) !important;
+                transform: translate(-265px, 0) !important;
+            }
+            .sidebar-open .main-sidebar, .sidebar-open .left-side {
+                -webkit-transform: translate(0, 0) !important;
+                -ms-transform: translate(0, 0) !important;
+                transform: translate(0, 0) !important;
+            }
+            .content-wrapper, .right-side, .main-footer,
+            .sidebar-collapse .content-wrapper, .sidebar-collapse .right-side, .sidebar-collapse .main-footer {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+            .main-header .navbar,
+            .sidebar-collapse .main-header .navbar {
+                margin-left: 0 !important;
+            }
+            .content {
+                padding: 14px 12px !important;
+            }
+        }
+        @media (min-width: 768px) {
+            .sidebar-collapse .main-sidebar, .sidebar-collapse .left-side {
+                width: 50px !important;
+            }
+            .sidebar-collapse .content-wrapper, .sidebar-collapse .right-side, .sidebar-collapse .main-footer {
+                margin-left: 50px !important;
+            }
+            .sidebar-collapse .main-header .navbar {
+                margin-left: 50px !important;
+            }
+            .sidebar-collapse .main-header .logo {
+                width: 50px !important;
+            }
+        }
+
+        /* 📱 Responsive Mobile Hero Banners & Controls across Admin-V3 */
+        @media (max-width: 991px) {
+            .fg-hero-banner, .fs-hero-banner, .bm-hero-banner, 
+            .bc-hero-banner, .fb-hero-banner, .cm-hero-banner, 
+            .ts-hero-banner, .newsroom-hero {
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+                padding: 20px 16px !important;
+                border-radius: 16px !important;
+                margin-bottom: 18px !important;
+            }
+            .fg-hero-banner .row, .fs-hero-banner .row, .bm-hero-banner .row, 
+            .bc-hero-banner .row, .fb-hero-banner .row, .cm-hero-banner .row, 
+            .ts-hero-banner .row, .newsroom-hero .row {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 100% !important;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+            }
+            .fg-hero-banner [class*="col-"], .fs-hero-banner [class*="col-"], 
+            .bm-hero-banner [class*="col-"], .bc-hero-banner [class*="col-"], 
+            .fb-hero-banner [class*="col-"], .cm-hero-banner [class*="col-"], 
+            .ts-hero-banner [class*="col-"], .newsroom-hero [class*="col-"] {
+                width: 100% !important;
+                max-width: 100% !important;
+                flex: 1 1 100% !important;
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+            }
+            .fg-stats-row, .fs-stats-row, .bm-stats-row, 
+            .bc-stats-row, .fb-stats-row, .cm-stats-row, .ts-stats-row {
+                display: flex !important;
+                flex-wrap: wrap !important;
+                gap: 8px !important;
+                width: 100% !important;
+            }
+            .fg-stat-chip, .fs-stat-chip, .bm-stat-chip, 
+            .bc-stat-chip, .fb-stat-chip, .cm-stat-chip, .ts-stat-chip {
+                font-size: 12px !important;
+                padding: 6px 12px !important;
+            }
+        }
+
         .main-sidebar, .left-side {
             background: linear-gradient(180deg, #0b0f19 0%, #0f172a 60%, #090d16 100%) !important;
             border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
@@ -206,19 +312,24 @@
         }
         .sidebar-menu > li > a {
             color: #94a3b8 !important;
-            padding: 12px 20px !important;
+            padding: 12px 18px !important;
             font-size: 13.5px !important;
             font-weight: 500 !important;
             border-left: 3px solid transparent !important;
             transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
             display: flex !important;
             align-items: center !important;
+            white-space: nowrap !important;
+        }
+        .sidebar-menu > li > a span {
+            white-space: nowrap !important;
         }
         .sidebar-menu > li > a i {
             font-size: 18px !important;
             color: #64748b !important;
             transition: color 0.2s ease !important;
             margin-right: 10px !important;
+            flex-shrink: 0 !important;
         }
         .sidebar-menu > li:hover > a {
             color: #ffffff !important;
@@ -244,7 +355,7 @@
         }
         .sidebar-menu .treeview .pull-right-container {
             position: absolute;
-            right: 16px;
+            right: 14px;
             top: 50%;
             transform: translateY(-50%);
             transition: transform 0.25s ease;
@@ -262,7 +373,7 @@
         }
         .sidebar-menu .treeview-menu > li > a {
             color: #94a3b8 !important;
-            padding: 9px 16px 9px 14px !important;
+            padding: 9px 14px 9px 12px !important;
             font-size: 13px !important;
             font-weight: 500 !important;
             display: flex !important;
@@ -271,7 +382,11 @@
             border-left: 2px solid transparent !important;
             transition: all 0.2s ease !important;
             border-radius: 0 8px 8px 0 !important;
-            margin: 2px 8px 2px 0 !important;
+            margin: 2px 6px 2px 0 !important;
+            white-space: nowrap !important;
+        }
+        .sidebar-menu .treeview-menu > li > a span {
+            white-space: nowrap !important;
         }
         .sidebar-menu .treeview-menu > li > a i {
             font-size: 16px !important;
@@ -391,11 +506,11 @@ if (file_exists($themeServicePath)) {
         ?>
             <a href="<?= site_url("") ?>" class="logo">
                 <span class="logo-lg">
-                    <span class="admin-brand-icon"><i class="mdi mdi-newspaper-variant-outline"></i></span>
+                    <span class="admin-brand-icon"><img src="<?= base_url('assets/images/logo-mark.png') ?>" alt="TechThaiNews"></span>
                     <span class="admin-brand-text"><b><?= $formattedName ?></b></span>
                 </span>
                 <span class="logo-mini">
-                    <span class="admin-brand-icon"><i class="mdi mdi-newspaper-variant-outline"></i></span>
+                    <span class="admin-brand-icon"><img src="<?= base_url('assets/images/logo-mark.png') ?>" alt="TechThaiNews"></span>
                 </span>
             </a>
         <?php endif; ?>

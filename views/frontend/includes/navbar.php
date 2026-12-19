@@ -43,8 +43,10 @@
 <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileMenuDrawer" aria-labelledby="mobileMenuDrawerLabel" style="background-color: var(--bg-surface); color: var(--text-heading);">
     <div class="offcanvas-header border-bottom" style="border-color: var(--border-subtle) !important; padding: 20px;">
         <div class="d-flex align-items-center gap-2">
-            <span class="brand-mark" style="width: 34px; height: 34px; font-size: 1rem;">TN</span>
-            <div class="fw-bold fs-5">TechThai<span style="color: var(--accent-brand);">.</span></div>
+            <span class="brand-mark" style="width: 34px; height: 34px;">
+                <img src="assets/images/logo-mark.png" alt="TechThaiNews">
+            </span>
+            <div class="fw-bold fs-5">TechThai<span style="color: var(--accent-brand);">News</span></div>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
