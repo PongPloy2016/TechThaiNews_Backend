@@ -12,11 +12,11 @@
             <div class="col-12 col-md-5 d-flex align-items-center justify-content-between justify-content-md-start">
                 <a href="index.php" class="brand-logo-wrap text-decoration-none">
                     <span class="brand-mark">
-                        TN
+                        <img src="assets/images/logo-mark.png" alt="TechThaiNews">
                     </span>
                     <div>
                         <div class="brand-wordmark">
-                            <span>TechThai</span><span style="color: var(--accent-brand);">.</span>
+                            <span>TechThai</span><span style="color: var(--accent-brand);">News</span>
                         </div>
                         <div class="brand-tagline">THE DIGITAL & TECH CHRONICLE</div>
                     </div>

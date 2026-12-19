@@ -170,6 +170,13 @@
             box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
             flex-shrink: 0;
             line-height: 1;
+            overflow: hidden;
+        }
+        .admin-brand-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
         .admin-brand-text {
             font-size: 16px;
@@ -499,11 +506,11 @@ if (file_exists($themeServicePath)) {
         ?>
             <a href="<?= site_url("") ?>" class="logo">
                 <span class="logo-lg">
-                    <span class="admin-brand-icon"><i class="mdi mdi-newspaper-variant-outline"></i></span>
+                    <span class="admin-brand-icon"><img src="<?= base_url('assets/images/logo-mark.png') ?>" alt="TechThaiNews"></span>
                     <span class="admin-brand-text"><b><?= $formattedName ?></b></span>
                 </span>
                 <span class="logo-mini">
-                    <span class="admin-brand-icon"><i class="mdi mdi-newspaper-variant-outline"></i></span>
+                    <span class="admin-brand-icon"><img src="<?= base_url('assets/images/logo-mark.png') ?>" alt="TechThaiNews"></span>
                 </span>
             </a>
         <?php endif; ?>

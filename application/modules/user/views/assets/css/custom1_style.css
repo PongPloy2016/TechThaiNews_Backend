@@ -58,13 +58,14 @@
 
 
 .admin_v1.skin-custom-sf.login-page .box-holder .box-left .login-logo{
-	width: 150px;
+	width: 240px;
+	max-width: 100%;
 	height: auto;
-	margin: 0 auto;
+	margin: 0 auto 12px;
 }
 
 .admin_v1.skin-custom-sf.login-page .box-holder .box-left .login-logo.app-default{
-	width: 200px;
+	width: 250px;
 }
 
 .admin_v1.skin-custom-sf.login-page .box-holder .box-left .login-logo img{

@@ -202,6 +202,14 @@
             font-weight: 800;
             font-family: var(--font-editorial-heading);
             box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .brand-mark img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
         .brand-wordmark {
             font-size: 1.85rem;

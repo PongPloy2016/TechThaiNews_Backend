@@ -11,9 +11,11 @@
             <!-- Col 1: Brand & Publication Statement -->
             <div class="col-12 col-md-6 col-lg-4">
                 <a href="index.php" class="brand-logo-wrap text-decoration-none mb-3 d-inline-flex">
-                    <span class="brand-mark" style="width: 38px; height: 38px; font-size: 1.15rem;">TN</span>
+                    <span class="brand-mark" style="width: 38px; height: 38px;">
+                        <img src="assets/images/logo-mark.png" alt="TechThaiNews">
+                    </span>
                     <div class="brand-wordmark" style="font-size: 1.45rem;">
-                        <span>TechThai</span><span style="color: var(--accent-brand);">.</span>
+                        <span>TechThai</span><span style="color: var(--accent-brand);">News</span>
                     </div>
                 </a>
                 <p class="small text-muted mt-2 mb-3" style="line-height: 1.75; font-size: 0.84rem;">
