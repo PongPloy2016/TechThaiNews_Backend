@@ -1,0 +1,44 @@
+name: Cron - News Push Notification
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run dry-run without sending FCM notifications'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: news-push-cron
+  cancel-in-progress: false
+
+jobs:
+  trigger-cron:
+    name: Trigger TechThaiNews Push Cron
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Call cron_news_push.php
+        env:
+          CRON_SECRET_TOKEN: ${{ secrets.CRON_SECRET_TOKEN }}
+        run: |
+          if [ -z "$CRON_SECRET_TOKEN" ]; then
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              echo "::error::Missing GitHub Secret CRON_SECRET_TOKEN. Add it in Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+            echo "::notice::CRON_SECRET_TOKEN secret is not configured; skipping external cron trigger."
+            exit 0
+          fi
+
+          TARGET_URL="https://www.pongploydev.xyz/TechThaiNews/cron_news_push.php"
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            TARGET_URL="${TARGET_URL}?dry_run=1"
+          fi
+
+          curl -sS --fail-with-body --connect-timeout 10 --max-time 45 \
+            -H "X-Cron-Token: $CRON_SECRET_TOKEN" \
+            "$TARGET_URL"
