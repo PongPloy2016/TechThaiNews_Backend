@@ -88,6 +88,9 @@ home/config.local.php
 home/push_config.local.php
 home/cache/push_notified_state.json
 home/cache/cron_news_push.lock
+home/cache/supabase_*.json
+home/cache/detail_*.json
+home/cache/refresh_*.lock
 contact/config.local.php
 application/cache/sessions/*
 !application/cache/sessions/index.html

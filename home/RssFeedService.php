@@ -203,29 +203,90 @@ class RssFeedService {
         $allArticles = [];
         $seen = [];
 
-        foreach ($groups as $g) {
-            $gKey = $g['key'];
-            $gLabel = $g['label'];
-            try {
-                // Read group articles (reads group cache if fresh, or re-fetches if forceRefresh or expired)
-                $groupArts = self::getGroupArticles($gKey, $forceRefresh, 2, $skipOgEnrich);
-                if (!empty($groupArts)) {
-                    $slice = array_slice($groupArts, 0, 8);
-                    foreach ($slice as $art) {
-                        $dedupKey = !empty($art['link']) ? $art['link'] : ($art['id'] ?? '');
-                        if (!isset($seen[$dedupKey])) {
-                            $seen[$dedupKey] = true;
-                            if (empty($art['group_key'])) {
-                                $art['group_key'] = $gKey;
+        if (self::isCurlMultiAvailable()) {
+            // Single parallel curl_multi batch across ALL active groups (~3-5s total for all 19 categories)
+            $allSources = SupabaseFeedService::getFeedSources(null, true);
+            $sourcesByGroup = [];
+            foreach ($allSources as $src) {
+                $gk = (string)($src['group_key'] ?? '');
+                if ($gk !== '') {
+                    $sourcesByGroup[$gk][] = $src;
+                }
+            }
+
+            $batchSources = [];
+            $groupsNeedingFetch = [];
+            foreach ($groups as $g) {
+                $gKey = $g['key'];
+                $gCacheFile = self::$cacheDir . '/rss_' . preg_replace('/[^a-zA-Z0-9_\-]/', '', $gKey) . '.json';
+                $gFresh = !$forceRefresh && file_exists($gCacheFile) && (time() - filemtime($gCacheFile) < self::$cacheTtl);
+                if ($gFresh) {
+                    $gCached = json_decode((string)@file_get_contents($gCacheFile), true);
+                    if (is_array($gCached) && !empty($gCached)) {
+                        foreach (array_slice($gCached, 0, 8) as $art) {
+                            $dedupKey = !empty($art['link']) ? $art['link'] : ($art['id'] ?? '');
+                            if (!isset($seen[$dedupKey])) {
+                                $seen[$dedupKey] = true;
+                                if (empty($art['group_key'])) $art['group_key'] = $gKey;
+                                if (empty($art['group_label'])) $art['group_label'] = $g['label'];
+                                $allArticles[] = $art;
                             }
-                            if (empty($art['group_label'])) {
-                                $art['group_label'] = $gLabel;
+                        }
+                        continue;
+                    }
+                }
+                $groupsNeedingFetch[$gKey] = $g;
+                foreach (array_slice($sourcesByGroup[$gKey] ?? [], 0, 2) as $src) {
+                    $batchSources[] = ['source' => $src, 'group_key' => $gKey];
+                }
+            }
+
+            if (!empty($batchSources)) {
+                $fetchedByGroup = self::fetchParallelFeedsBatch($batchSources);
+                foreach ($groupsNeedingFetch as $gKey => $g) {
+                    $groupArts = $fetchedByGroup[$gKey] ?? [];
+                    if (!empty($groupArts)) {
+                        usort($groupArts, function ($a, $b) {
+                            return ($b['pub_date'] ?? 0) - ($a['pub_date'] ?? 0);
+                        });
+                        if (!$skipOgEnrich) {
+                            self::enrichArticlesWithOgImages($groupArts, 4);
+                        }
+                        $gCacheFile = self::$cacheDir . '/rss_' . preg_replace('/[^a-zA-Z0-9_\-]/', '', $gKey) . '.json';
+                        @file_put_contents($gCacheFile, json_encode($groupArts, JSON_UNESCAPED_UNICODE), LOCK_EX);
+
+                        foreach (array_slice($groupArts, 0, 8) as $art) {
+                            $dedupKey = !empty($art['link']) ? $art['link'] : ($art['id'] ?? '');
+                            if (!isset($seen[$dedupKey])) {
+                                $seen[$dedupKey] = true;
+                                if (empty($art['group_key'])) $art['group_key'] = $gKey;
+                                if (empty($art['group_label'])) $art['group_label'] = $g['label'];
+                                $allArticles[] = $art;
                             }
-                            $allArticles[] = $art;
                         }
                     }
                 }
-            } catch (\Throwable $e) {}
+            }
+        } else {
+            foreach ($groups as $g) {
+                $gKey = $g['key'];
+                $gLabel = $g['label'];
+                try {
+                    $groupArts = self::getGroupArticles($gKey, $forceRefresh, 2, $skipOgEnrich);
+                    if (!empty($groupArts)) {
+                        $slice = array_slice($groupArts, 0, 8);
+                        foreach ($slice as $art) {
+                            $dedupKey = !empty($art['link']) ? $art['link'] : ($art['id'] ?? '');
+                            if (!isset($seen[$dedupKey])) {
+                                $seen[$dedupKey] = true;
+                                if (empty($art['group_key'])) $art['group_key'] = $gKey;
+                                if (empty($art['group_label'])) $art['group_label'] = $gLabel;
+                                $allArticles[] = $art;
+                            }
+                        }
+                    }
+                } catch (\Throwable $e) {}
+            }
         }
 
         // --- RESILIENT FALLBACKS FOR RESTRICTED HOSTS (e.g. InfinityFree) ---
@@ -595,28 +656,33 @@ class RssFeedService {
     }
 
     /**
-     * Parallel fetch multiple feeds using curl_multi
+     * Parallel fetch feeds across multiple groups in ONE curl_multi batch (keyed by group_key)
      */
-    private static function fetchParallelFeeds(array $sources, string $groupKey): array {
+    private static function fetchParallelFeedsBatch(array $entries): array {
         $mh = curl_multi_init();
         $handles = [];
-        $articles = [];
+        $byGroup = [];
 
-        foreach ($sources as $idx => $src) {
-            if (empty($src['url']) || (isset($src['is_active']) && !$src['is_active'])) continue;
+        foreach ($entries as $idx => $entry) {
+            $src = $entry['source'] ?? [];
+            $groupKey = (string)($entry['group_key'] ?? '');
+            if (empty($src['url']) || (isset($src['is_active']) && !$src['is_active']) || $groupKey === '') {
+                continue;
+            }
             $url = self::normalizeFeedUrl($src['url']);
             $ch = curl_init($url);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ITNewsReader/2.0');
-            curl_setopt($ch, CURLOPT_TIMEOUT, 5);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 4);
             curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 2);
             curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
             curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
             curl_multi_add_handle($mh, $ch);
             $handles[$idx] = [
-                'ch' => $ch,
-                'source' => $src
+                'ch'        => $ch,
+                'source'    => $src,
+                'group_key' => $groupKey,
             ];
         }
 
@@ -633,20 +699,21 @@ class RssFeedService {
                     curl_multi_select($mh, 0.05);
                 }
             } while ($running > 0 && $mrc == CURLM_OK);
-        } catch (\Throwable $e) {
-            // Hosting does not support curl_multi_exec
-        }
+        } catch (\Throwable $e) {}
 
         foreach ($handles as $item) {
             $ch = $item['ch'];
             $src = $item['source'];
+            $groupKey = $item['group_key'];
             $content = curl_multi_getcontent($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
             if ($httpCode >= 200 && $httpCode < 400 && !empty($content)) {
                 $feedItems = self::parseXmlString($content, $src, $groupKey);
                 if (!empty($feedItems)) {
-                    $articles = array_merge($articles, $feedItems);
+                    foreach ($feedItems as $fi) {
+                        $byGroup[$groupKey][] = $fi;
+                    }
                 }
             }
 
@@ -655,7 +722,19 @@ class RssFeedService {
         }
 
         curl_multi_close($mh);
-        return $articles;
+        return $byGroup;
+    }
+
+    /**
+     * Parallel fetch multiple feeds using curl_multi
+     */
+    private static function fetchParallelFeeds(array $sources, string $groupKey): array {
+        $entries = [];
+        foreach ($sources as $src) {
+            $entries[] = ['source' => $src, 'group_key' => $groupKey];
+        }
+        $byGroup = self::fetchParallelFeedsBatch($entries);
+        return $byGroup[$groupKey] ?? [];
     }
 
     /**
