@@ -215,8 +215,12 @@ foreach (($articles ?? []) as $_artCandidate) {
         } catch (e) {}
     }
 
+    var lastCheckTs = Date.now();
+    var checkIntervalMs = 300000; // 5 minutes to protect shared-host PHP processes
+
     function checkForNewArticles() {
         if (document.visibilityState === 'hidden') return;
+        lastCheckTs = Date.now();
         var url = 'news_updates.php?since_id=' + encodeURIComponent(latestKnownId)
                 + '&since_ts=' + encodeURIComponent(String(latestKnownTs));
 
@@ -296,10 +300,9 @@ foreach (($articles ?? []) as $_artCandidate) {
     }
 
     syncBellIcon();
-    setTimeout(checkForNewArticles, 15000);
-    setInterval(checkForNewArticles, 120000);
+    setInterval(checkForNewArticles, checkIntervalMs);
     document.addEventListener('visibilitychange', function() {
-        if (document.visibilityState === 'visible') {
+        if (document.visibilityState === 'visible' && (Date.now() - lastCheckTs) >= checkIntervalMs) {
             checkForNewArticles();
         }
     });

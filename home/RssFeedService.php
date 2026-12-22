@@ -10,7 +10,7 @@ require_once __DIR__ . '/SupabaseFeedService.php';
 class RssFeedService {
 
     private static $cacheDir = __DIR__ . '/cache';
-    private static $cacheTtl = 300; // 5 minutes (in seconds)
+    private static $cacheTtl = 1800; // 30 minutes (cron refreshes feeds periodically; web stays fast)
 
     /**
      * Get articles for a given group key
@@ -18,9 +18,10 @@ class RssFeedService {
      * @param string $groupKey
      * @param bool $forceRefresh
      * @param int $maxSources
+     * @param bool $skipOgEnrich
      * @return array
      */
-    public static function getGroupArticles($groupKey = 'tech-business', $forceRefresh = false, $maxSources = 4) {
+    public static function getGroupArticles($groupKey = 'tech-business', $forceRefresh = false, $maxSources = 4, $skipOgEnrich = false) {
         if (!file_exists(self::$cacheDir)) {
             @mkdir(self::$cacheDir, 0777, true);
         }
@@ -42,6 +43,21 @@ class RssFeedService {
             }
         }
 
+        // Prevent thundering herd: if another PHP process is already refreshing this group, return stale cache immediately
+        $lockFile = self::$cacheDir . '/refresh_' . $safeGroupKey . '.lock';
+        $lockFp = @fopen($lockFile, 'c+');
+        if ($lockFp && !@flock($lockFp, LOCK_EX | LOCK_NB)) {
+            @fclose($lockFp);
+            if (file_exists($cacheFile)) {
+                $content = @file_get_contents($cacheFile);
+                $cached = $content ? json_decode($content, true) : null;
+                if (is_array($cached) && !empty($cached)) {
+                    return self::normalizeArticles($cached);
+                }
+            }
+        }
+
+        try {
         // Fetch active feed sources for this group from Supabase
         $allSources = SupabaseFeedService::getFeedSources($safeGroupKey, true);
         if (empty($allSources) && $safeGroupKey !== 'tech-business') {
@@ -116,8 +132,8 @@ class RssFeedService {
         }
 
         // Enrich articles with real og:image from the publisher's webpage if image is missing
-        if (!empty($articles)) {
-            self::enrichArticlesWithOgImages($articles, 20);
+        if (!$skipOgEnrich && !empty($articles)) {
+            self::enrichArticlesWithOgImages($articles, 8);
         }
 
         // Sort strictly by publication timestamp descending (latest news first)
@@ -127,10 +143,16 @@ class RssFeedService {
 
         // Save to cache
         if (!empty($articles)) {
-            @file_put_contents($cacheFile, json_encode($articles, JSON_UNESCAPED_UNICODE));
+            @file_put_contents($cacheFile, json_encode($articles, JSON_UNESCAPED_UNICODE), LOCK_EX);
         }
 
         return self::normalizeArticles($articles);
+        } finally {
+            if (!empty($lockFp)) {
+                @flock($lockFp, LOCK_UN);
+                @fclose($lockFp);
+            }
+        }
     }
 
     /**
@@ -138,9 +160,10 @@ class RssFeedService {
      *
      * @param bool $forceRefresh
      * @param int $maxTotal
+     * @param bool $skipOgEnrich
      * @return array
      */
-    public static function getAllArticles($forceRefresh = false, $maxTotal = 80) {
+    public static function getAllArticles($forceRefresh = false, $maxTotal = 80, $skipOgEnrich = false) {
         if (!file_exists(self::$cacheDir)) {
             @mkdir(self::$cacheDir, 0777, true);
         }
@@ -157,6 +180,21 @@ class RssFeedService {
             }
         }
 
+        // Prevent concurrent full-aggregation stampedes on shared hosting
+        $aggLockFile = self::$cacheDir . '/refresh_all.lock';
+        $aggLockFp = @fopen($aggLockFile, 'c+');
+        if ($aggLockFp && !@flock($aggLockFp, LOCK_EX | LOCK_NB)) {
+            @fclose($aggLockFp);
+            if (file_exists($cacheFile)) {
+                $content = @file_get_contents($cacheFile);
+                $cached = $content ? json_decode($content, true) : null;
+                if (is_array($cached) && !empty($cached)) {
+                    return self::normalizeArticles($cached);
+                }
+            }
+        }
+
+        try {
         $groups = SupabaseFeedService::getFeedGroups(true);
         if (empty($groups)) {
             $groups = SupabaseFeedService::getDefaultFeedGroups();
@@ -170,7 +208,7 @@ class RssFeedService {
             $gLabel = $g['label'];
             try {
                 // Read group articles (reads group cache if fresh, or re-fetches if forceRefresh or expired)
-                $groupArts = self::getGroupArticles($gKey, $forceRefresh, 2);
+                $groupArts = self::getGroupArticles($gKey, $forceRefresh, 2, $skipOgEnrich);
                 if (!empty($groupArts)) {
                     $slice = array_slice($groupArts, 0, 8);
                     foreach ($slice as $art) {
@@ -236,10 +274,16 @@ class RssFeedService {
         }
 
         if (!empty($allArticles)) {
-            @file_put_contents($cacheFile, json_encode($allArticles, JSON_UNESCAPED_UNICODE));
+            @file_put_contents($cacheFile, json_encode($allArticles, JSON_UNESCAPED_UNICODE), LOCK_EX);
         }
 
         return self::normalizeArticles($allArticles);
+        } finally {
+            if (!empty($aggLockFp)) {
+                @flock($aggLockFp, LOCK_UN);
+                @fclose($aggLockFp);
+            }
+        }
     }
 
     /**
@@ -333,6 +377,31 @@ class RssFeedService {
             return;
         }
 
+        // Return cached enriched detail if available (6h TTL) to avoid repeated scraping by bots
+        $detailCacheKey = md5($link);
+        $detailCacheFile = self::$cacheDir . '/detail_' . $detailCacheKey . '.json';
+        if (file_exists($detailCacheFile) && (time() - filemtime($detailCacheFile) < 21600)) {
+            $cachedDetail = json_decode((string)@file_get_contents($detailCacheFile), true);
+            if (is_array($cachedDetail)) {
+                if (!empty($cachedDetail['video_url']) && empty($article['video_url'])) {
+                    self::applyVideoInfo($article, $cachedDetail);
+                }
+                if (!empty($cachedDetail['image']) && empty($article['image'])) {
+                    $article['image'] = $cachedDetail['image'];
+                }
+                if (!empty($cachedDetail['paragraphs'])) {
+                    $article['paragraphs'] = $cachedDetail['paragraphs'];
+                }
+                if (!empty($cachedDetail['full_text'])) {
+                    $article['full_text'] = $cachedDetail['full_text'];
+                }
+                if (!empty($cachedDetail['lead_summary'])) {
+                    $article['lead_summary'] = $cachedDetail['lead_summary'];
+                }
+                return;
+            }
+        }
+
         if (!function_exists('curl_init')) return;
 
         $ch = curl_init($link);
@@ -410,6 +479,52 @@ class RssFeedService {
                 $article['description'] = $ogDesc;
             }
         }
+
+        if (file_exists(self::$cacheDir)) {
+            @file_put_contents($detailCacheFile, json_encode([
+                'video_url'      => $article['video_url'] ?? '',
+                'video_type'     => $article['video_type'] ?? '',
+                'youtube_id'     => $article['youtube_id'] ?? '',
+                'video_duration' => $article['video_duration'] ?? '',
+                'image'          => $article['image'] ?? '',
+                'paragraphs'     => $article['paragraphs'] ?? [],
+                'full_text'      => $article['full_text'] ?? '',
+                'lead_summary'   => $article['lead_summary'] ?? '',
+            ], JSON_UNESCAPED_UNICODE), LOCK_EX);
+        }
+    }
+
+    /**
+     * Clean up expired detail caches (> 6h) and stale lock files (> 10m) every cycle
+     *
+     * @return int Number of cleaned files
+     */
+    public static function cleanupStaleCache(): int {
+        if (!file_exists(self::$cacheDir)) {
+            return 0;
+        }
+        $removed = 0;
+        $now = time();
+
+        $detailFiles = glob(self::$cacheDir . '/detail_*.json') ?: [];
+        foreach ($detailFiles as $file) {
+            if (($now - @filemtime($file)) > 21600) {
+                if (@unlink($file)) {
+                    $removed++;
+                }
+            }
+        }
+
+        $lockFiles = glob(self::$cacheDir . '/refresh_*.lock') ?: [];
+        foreach ($lockFiles as $file) {
+            if (($now - @filemtime($file)) > 600) {
+                if (@unlink($file)) {
+                    $removed++;
+                }
+            }
+        }
+
+        return $removed;
     }
 
     /**

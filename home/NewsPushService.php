@@ -117,6 +117,8 @@ class NewsPushService {
      * @return array
      */
     public static function runCron(array $options = []): array {
+        @set_time_limit(30);
+        @ignore_user_abort(false);
         $dryRun    = !empty($options['dry_run']);
         $forceTest = !empty($options['force_test']);
         $seedOnly  = !empty($options['seed_only']);
@@ -142,9 +144,14 @@ class NewsPushService {
             $state = self::loadState();
 
             // Allow passing articles directly for unit testing without network calls
-            $articles = isset($options['articles']) && is_array($options['articles'])
-                ? RssFeedService::normalizeArticles($options['articles'])
-                : RssFeedService::getAllArticles(true, 40);
+            if (isset($options['articles']) && is_array($options['articles'])) {
+                $articles = RssFeedService::normalizeArticles($options['articles']);
+            } elseif ($forceTest || $seedOnly) {
+                $articles = RssFeedService::getAllArticles(false, 60, true);
+            } else {
+                // Scan all active categories (19 groups) quickly by skipping heavy og:image scraping during scan
+                $articles = RssFeedService::getAllArticles(true, 60, true);
+            }
 
             // Exclude emergency synthetic fallback articles from push notifications
             $realArticles = array_values(array_filter($articles, function ($art) {
@@ -254,6 +261,14 @@ class NewsPushService {
             $errors = [];
 
             foreach ($toSend as $article) {
+                // Enrich og:image only for the 1 article actually being pushed (if missing)
+                if (empty($article['image']) && !isset($options['articles'])) {
+                    RssFeedService::enrichArticleDetail($article);
+                    $norm = RssFeedService::normalizeArticles([$article]);
+                    if (!empty($norm[0])) {
+                        $article = $norm[0];
+                    }
+                }
                 $pushRes = self::sendArticleNotification($article, $config);
                 if (!empty($pushRes['success'])) {
                     $sentArticles[] = [
@@ -304,9 +319,13 @@ class NewsPushService {
                     : ('Failed to send notification: ' . implode('; ', $errors)),
             ];
         } finally {
+            RssFeedService::cleanupStaleCache();
             if ($lockHandle) {
                 @flock($lockHandle, LOCK_UN);
                 @fclose($lockHandle);
+            }
+            if (function_exists('gc_collect_cycles')) {
+                @gc_collect_cycles();
             }
         }
     }
