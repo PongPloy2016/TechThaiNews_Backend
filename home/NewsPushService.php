@@ -117,7 +117,7 @@ class NewsPushService {
      * @return array
      */
     public static function runCron(array $options = []): array {
-        @set_time_limit(30);
+        @set_time_limit(45);
         @ignore_user_abort(false);
         $dryRun    = !empty($options['dry_run']);
         $forceTest = !empty($options['force_test']);

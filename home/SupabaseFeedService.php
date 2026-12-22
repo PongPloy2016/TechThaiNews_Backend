@@ -8,6 +8,21 @@ require_once __DIR__ . '/config.php';
 
 class SupabaseFeedService {
 
+    private static $memGroups = null;
+    private static $memSources = null;
+    private static $metadataCacheTtl = 600; // 10 minutes
+
+    /**
+     * Clear cached feed groups & sources on mutations
+     */
+    public static function clearFeedMetadataCache(): void {
+        self::$memGroups = null;
+        self::$memSources = null;
+        $cacheDir = dirname(__DIR__) . '/home/cache';
+        @unlink($cacheDir . '/supabase_groups.json');
+        @unlink($cacheDir . '/supabase_sources.json');
+    }
+
     /**
      * Perform HTTP request to Supabase REST API
      *
@@ -28,6 +43,10 @@ class SupabaseFeedService {
         ];
 
         $jsonPayload = $payload !== null ? json_encode($payload, JSON_UNESCAPED_UNICODE) : null;
+
+        if ($method !== 'GET' && (strpos($endpoint, 'feed_groups') === 0 || strpos($endpoint, 'feed_sources') === 0)) {
+            self::clearFeedMetadataCache();
+        }
 
         if (function_exists('curl_init')) {
             $ch = curl_init($url);
@@ -115,14 +134,34 @@ class SupabaseFeedService {
      * @return array
      */
     public static function getFeedGroups($onlyActive = false) {
-        $res = self::request('feed_groups?select=*&order=order_index.asc,label.asc', 'GET');
-        if ($res['code'] >= 200 && $res['code'] < 300 && is_array($res['data'])) {
+        $allGroups = self::$memGroups;
+        $cacheFile = dirname(__DIR__) . '/home/cache/supabase_groups.json';
+
+        if (!is_array($allGroups) && file_exists($cacheFile) && (time() - filemtime($cacheFile) < self::$metadataCacheTtl)) {
+            $cached = json_decode((string)@file_get_contents($cacheFile), true);
+            if (is_array($cached) && !empty($cached)) {
+                $allGroups = $cached;
+            }
+        }
+
+        if (!is_array($allGroups)) {
+            $res = self::request('feed_groups?select=*&order=order_index.asc,label.asc', 'GET');
+            if ($res['code'] >= 200 && $res['code'] < 300 && is_array($res['data']) && !empty($res['data'])) {
+                $allGroups = $res['data'];
+                if (file_exists(dirname($cacheFile))) {
+                    @file_put_contents($cacheFile, json_encode($allGroups, JSON_UNESCAPED_UNICODE), LOCK_EX);
+                }
+            }
+        }
+
+        if (is_array($allGroups) && !empty($allGroups)) {
+            self::$memGroups = $allGroups;
             $statusMap = self::getFeedGroupStatusMap();
             $items = [];
-            foreach ($res['data'] as $group) {
+            foreach ($allGroups as $group) {
                 $id = $group['id'] ?? '';
                 $key = $group['key'] ?? '';
-                
+
                 // Determine is_active status: DB column if exists, otherwise statusMap, defaults to true
                 if (isset($group['is_active'])) {
                     $isActive = (bool)$group['is_active'];
@@ -301,17 +340,39 @@ class SupabaseFeedService {
      * @return array
      */
     public static function getFeedSources($groupKey = null, $onlyActive = false) {
-        $endpoint = 'feed_sources?select=*&order=order_index.asc,created_at.desc';
-        if (!empty($groupKey) && $groupKey !== 'all') {
-            $endpoint .= '&group_key=eq.' . urlencode($groupKey);
+        $allSources = self::$memSources;
+        $cacheFile = dirname(__DIR__) . '/home/cache/supabase_sources.json';
+
+        if (!is_array($allSources) && file_exists($cacheFile) && (time() - filemtime($cacheFile) < self::$metadataCacheTtl)) {
+            $cached = json_decode((string)@file_get_contents($cacheFile), true);
+            if (is_array($cached) && !empty($cached)) {
+                $allSources = $cached;
+            }
         }
-        if ($onlyActive) {
-            $endpoint .= '&is_active=eq.true';
+
+        if (!is_array($allSources)) {
+            $res = self::request('feed_sources?select=*&order=order_index.asc,created_at.desc', 'GET');
+            if ($res['code'] >= 200 && $res['code'] < 300 && is_array($res['data']) && !empty($res['data'])) {
+                $allSources = $res['data'];
+                if (file_exists(dirname($cacheFile))) {
+                    @file_put_contents($cacheFile, json_encode($allSources, JSON_UNESCAPED_UNICODE), LOCK_EX);
+                }
+            }
         }
-        $res = self::request($endpoint, 'GET');
-        if ($res['code'] >= 200 && $res['code'] < 300 && is_array($res['data']) && !empty($res['data'])) {
-            return $res['data'];
+
+        if (is_array($allSources) && !empty($allSources)) {
+            self::$memSources = $allSources;
+            return array_values(array_filter($allSources, function ($s) use ($groupKey, $onlyActive) {
+                if (!empty($groupKey) && $groupKey !== 'all' && ($s['group_key'] ?? '') !== $groupKey) {
+                    return false;
+                }
+                if ($onlyActive && empty($s['is_active'])) {
+                    return false;
+                }
+                return true;
+            }));
         }
+
         return self::getDefaultFeedSources($groupKey);
     }
 
