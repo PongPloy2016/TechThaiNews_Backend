@@ -117,6 +117,7 @@ class NewsPushService {
      * @return array
      */
     public static function runCron(array $options = []): array {
+        @set_time_limit(25);
         $dryRun    = !empty($options['dry_run']);
         $forceTest = !empty($options['force_test']);
         $seedOnly  = !empty($options['seed_only']);
@@ -142,9 +143,15 @@ class NewsPushService {
             $state = self::loadState();
 
             // Allow passing articles directly for unit testing without network calls
-            $articles = isset($options['articles']) && is_array($options['articles'])
-                ? RssFeedService::normalizeArticles($options['articles'])
-                : RssFeedService::getAllArticles(true, 40);
+            if (isset($options['articles']) && is_array($options['articles'])) {
+                $articles = RssFeedService::normalizeArticles($options['articles']);
+            } elseif ($forceTest || $seedOnly) {
+                // Fast cached lookup for instant test/seed without overloading shared host
+                $articles = RssFeedService::getAllArticles(false, 40);
+            } else {
+                // Lightweight round-robin refresh: fetch at most 3 groups per cron tick (~3-5s)
+                $articles = self::fetchRotatingFreshArticles($state, 3);
+            }
 
             // Exclude emergency synthetic fallback articles from push notifications
             $realArticles = array_values(array_filter($articles, function ($art) {
@@ -735,6 +742,42 @@ class NewsPushService {
     private static function mergeNotifiedIds(array $existing, array $newIds): array {
         $merged = array_values(array_unique(array_merge($newIds, $existing)));
         return array_slice($merged, 0, 300);
+    }
+
+    /**
+     * Refresh a small rotating batch of feed groups per cron run to keep shared-host CPU/EP low
+     */
+    private static function fetchRotatingFreshArticles(array &$state, int $groupsPerTick = 3): array {
+        $groups = SupabaseFeedService::getFeedGroups(true);
+        if (empty($groups)) {
+            $groups = SupabaseFeedService::getDefaultFeedGroups();
+        }
+        $totalGroups = count($groups);
+        if ($totalGroups === 0) {
+            return RssFeedService::getAllArticles(false, 40);
+        }
+
+        $cursor = (int)($state['group_cursor'] ?? 0) % $totalGroups;
+        $batch = [];
+        for ($i = 0; $i < min($groupsPerTick, $totalGroups); $i++) {
+            $idx = ($cursor + $i) % $totalGroups;
+            $gKey = $groups[$idx]['key'] ?? '';
+            if ($gKey !== '') {
+                try {
+                    $arts = RssFeedService::getGroupArticles($gKey, true, 2);
+                    if (is_array($arts)) {
+                        $batch = array_merge($batch, $arts);
+                    }
+                } catch (\Throwable $e) {}
+            }
+        }
+        $state['group_cursor'] = ($cursor + $groupsPerTick) % $totalGroups;
+
+        if (empty($batch)) {
+            return RssFeedService::getAllArticles(false, 40);
+        }
+
+        return RssFeedService::normalizeArticles($batch);
     }
 
     private static function appendLog(array &$state, array $entry): void {
