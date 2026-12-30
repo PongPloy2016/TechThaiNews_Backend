@@ -433,13 +433,11 @@ class NewsPushService {
                 'message' => "Target {$targetType}: {$targetValue} (" . ($res['message_id'] ?: 'OK') . ")",
             ]);
             if (!empty($input['sync_breaking_news'])) {
-                $settings = SupabaseFeedService::getAppSettings();
-                if (is_array($settings)) {
-                    $settings['breaking_news_active'] = true;
-                    $settings['breaking_news_text']   = $title . ' • ' . $body;
-                    $settings['breaking_news_url']    = $link !== '' ? $link : $detailUrl;
-                    SupabaseFeedService::updateAppSettings($settings);
-                }
+                SupabaseFeedService::patchAppSettings([
+                    'breaking_news_active' => true,
+                    'breaking_news_text'   => $title . ' • ' . $body,
+                    'breaking_news_url'    => $link !== '' ? $link : $detailUrl,
+                ]);
             }
         } else {
             self::appendLog($state, [
@@ -606,14 +604,11 @@ class NewsPushService {
      * Update Supabase public.app_settings breaking_news banner with latest pushed article
      */
     private static function syncBreakingNewsBanner(array $article): void {
-        $settings = SupabaseFeedService::getAppSettings();
-        if (!is_array($settings)) {
-            return;
-        }
-        $settings['breaking_news_active'] = true;
-        $settings['breaking_news_text']   = trim(($article['source_label'] ?? 'TechThaiNews') . ' : ' . ($article['title'] ?? ''));
-        $settings['breaking_news_url']    = $article['link'] ?? '';
-        SupabaseFeedService::updateAppSettings($settings);
+        SupabaseFeedService::patchAppSettings([
+            'breaking_news_active' => true,
+            'breaking_news_text'   => trim(($article['source_label'] ?? 'TechThaiNews') . ' : ' . ($article['title'] ?? '')),
+            'breaking_news_url'    => $article['link'] ?? '',
+        ]);
     }
 
     /**

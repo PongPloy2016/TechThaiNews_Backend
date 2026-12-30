@@ -154,13 +154,13 @@ class ThemeService {
 
         $res = @file_put_contents(self::$configFile, json_encode($updated, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 
-        // Sync theme_mode & card_layout to Supabase app_settings
+        // Sync theme_mode & card_layout to Supabase app_settings without overwriting unrelated flags (e.g. ads_enabled)
         if (class_exists('SupabaseFeedService')) {
             try {
-                $sbData = SupabaseFeedService::getAppSettings();
-                $sbData['default_theme_mode'] = $updated['theme_mode'] ?? 'system';
-                $sbData['default_card_layout'] = $updated['card_layout'] ?? 'magazine';
-                SupabaseFeedService::updateAppSettings($sbData);
+                SupabaseFeedService::patchAppSettings([
+                    'default_theme_mode'  => $updated['theme_mode'] ?? 'system',
+                    'default_card_layout' => $updated['card_layout'] ?? 'magazine',
+                ]);
             } catch (Throwable $e) {
                 // Silent
             }

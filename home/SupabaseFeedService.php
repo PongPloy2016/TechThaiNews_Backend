@@ -56,8 +56,8 @@ class SupabaseFeedService {
                 curl_setopt($ch, CURLOPT_POSTFIELDS, $jsonPayload);
             }
             curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 3);
-            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 2);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
             curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
 
@@ -730,13 +730,13 @@ class SupabaseFeedService {
             'ai_model_name' => 'gemini-1.5-flash',
             'ai_max_tokens' => 400,
             'tts_default_rate' => 0.95,
-            'ads_enabled' => false,
-            'banner_ads_enabled' => false,
-            'interstitial_ads_enabled' => false,
+            'ads_enabled' => true,
+            'banner_ads_enabled' => true,
+            'interstitial_ads_enabled' => true,
             'interstitial_interval_clicks' => 4,
             'interstitial_min_delay_sec' => 60,
-            'admob_banner_id_android' => '',
-            'admob_interstitial_id_android' => '',
+            'admob_banner_id_android' => 'ca-app-pub-4252101594093237/5342640132',
+            'admob_interstitial_id_android' => 'ca-app-pub-4252101594093237/7473979454',
             'min_supported_version' => '1.0.0',
             'latest_version' => '1.0.0',
             'force_update_title' => 'มีเวอร์ชันใหม่พร้อมใช้งาน',
@@ -865,6 +865,93 @@ class SupabaseFeedService {
                 'success' => true,
                 'message' => 'สร้างและบันทึกการตั้งค่าเริ่มต้นลง Supabase สำเร็จ!',
                 'data'    => $resInsert['data']
+            ];
+        }
+
+        $errMsg = 'HTTP ' . $res['code'];
+        if (!empty($res['data']['message'])) {
+            $errMsg = $res['data']['message'];
+        } elseif (!empty($res['error'])) {
+            $errMsg = $res['error'];
+        }
+
+        return [
+            'success' => false,
+            'message' => 'ไม่สามารถบันทึกไปยัง Supabase ได้ (' . $errMsg . ')'
+        ];
+    }
+
+    /**
+     * Partially update specific columns in public.app_settings without overwriting unrelated settings (e.g. ads_enabled).
+     *
+     * @param array $input Associative array of column => value to update
+     * @return array ['success' => bool, 'message' => string, 'data' => array|null]
+     */
+    public static function patchAppSettings(array $input) {
+        $booleanFields = [
+            'is_ai_enabled', 'ads_enabled', 'banner_ads_enabled', 'interstitial_ads_enabled',
+            'is_maintenance', 'announcement_active', 'breaking_news_active', 'data_saver_default',
+            'cloud_sync_enabled', 'clear_bookmarks_enabled',
+            'home_customizer_enabled', 'home_ticker_enabled', 'home_hero_enabled', 'home_quick_nav_enabled'
+        ];
+        $integerFields = [
+            'ai_max_tokens', 'interstitial_interval_clicks', 'interstitial_min_delay_sec',
+            'cache_ttl_minutes', 'related_news_limit'
+        ];
+        $numericFields = [
+            'tts_default_rate'
+        ];
+        $allowedFields = [
+            'is_ai_enabled', 'ai_model_name', 'ai_max_tokens', 'tts_default_rate',
+            'ads_enabled', 'banner_ads_enabled', 'interstitial_ads_enabled',
+            'interstitial_interval_clicks', 'interstitial_min_delay_sec',
+            'admob_banner_id_android', 'admob_interstitial_id_android',
+            'min_supported_version', 'latest_version', 'force_update_title', 'force_update_message',
+            'is_maintenance', 'maintenance_message',
+            'privacy_policy_url', 'terms_url', 'support_email', 'play_store_url',
+            'announcement_active', 'announcement_message',
+            'breaking_news_active', 'breaking_news_text', 'breaking_news_url',
+            'default_feed_key', 'cache_ttl_minutes',
+            'default_card_layout', 'default_theme_mode', 'default_link_open_mode', 'default_font_size',
+            'data_saver_default', 'cloud_sync_enabled', 'clear_bookmarks_enabled', 'related_news_limit',
+            'rss_source_name', 'rss_source_url', 'contact_custom_url',
+            'home_customizer_enabled', 'home_ticker_enabled', 'home_hero_enabled', 'home_quick_nav_enabled'
+        ];
+
+        $payload = [];
+        foreach ($allowedFields as $field) {
+            if (!array_key_exists($field, $input)) {
+                continue;
+            }
+            $raw = $input[$field];
+            if (in_array($field, $booleanFields, true)) {
+                $payload[$field] = !empty($raw) && ($raw === '1' || $raw === 1 || $raw === true || $raw === 'true' || $raw === 'on');
+            } elseif (in_array($field, $integerFields, true)) {
+                $payload[$field] = (int)$raw;
+            } elseif (in_array($field, $numericFields, true)) {
+                $payload[$field] = (float)$raw;
+            } else {
+                $val = is_string($raw) ? trim($raw) : $raw;
+                $payload[$field] = ($val === '' || $val === null) ? null : $val;
+            }
+        }
+
+        if (empty($payload)) {
+            return [
+                'success' => true,
+                'message' => 'ไม่มีข้อมูลที่ต้องอัปเดต',
+                'data'    => null
+            ];
+        }
+
+        $payload['updated_at'] = date('c');
+        $res = self::request('app_settings?id=eq.default', 'PATCH', $payload);
+
+        if ($res['code'] >= 200 && $res['code'] < 300) {
+            return [
+                'success' => true,
+                'message' => 'บันทึกการตั้งค่าแอปพลิเคชันลง Supabase สำเร็จเรียบร้อย!',
+                'data'    => $res['data']
             ];
         }
 

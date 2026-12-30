@@ -693,23 +693,21 @@ class Admin extends ADMIN_Controller {
                 return;
             }
 
-            // Handle Quick Save Broadcast & Alerts
+            // Handle Quick Save Broadcast & Alerts (partial patch so ads & unrelated settings stay untouched)
             if ($this->input->post('save_broadcast')) {
-                $settings = SupabaseFeedService::getAppSettings();
-                $updateData = $settings;
+                $patchData = [
+                    'breaking_news_active' => !empty($this->input->post('breaking_news_active')),
+                    'breaking_news_text'   => trim($this->input->post('breaking_news_text') ?? ''),
+                    'breaking_news_url'    => trim($this->input->post('breaking_news_url') ?? ''),
+                    'announcement_active'  => !empty($this->input->post('announcement_active')),
+                    'announcement_message' => trim($this->input->post('announcement_message') ?? ''),
+                    'is_maintenance'       => !empty($this->input->post('is_maintenance')),
+                    'maintenance_message'  => trim($this->input->post('maintenance_message') ?? ''),
+                    'force_update_title'   => trim($this->input->post('force_update_title') ?? ''),
+                    'force_update_message' => trim($this->input->post('force_update_message') ?? ''),
+                ];
 
-                // Merge broadcast fields
-                $updateData['breaking_news_active'] = !empty($this->input->post('breaking_news_active'));
-                $updateData['breaking_news_text']   = trim($this->input->post('breaking_news_text') ?? '');
-                $updateData['breaking_news_url']    = trim($this->input->post('breaking_news_url') ?? '');
-                $updateData['announcement_active']  = !empty($this->input->post('announcement_active'));
-                $updateData['announcement_message'] = trim($this->input->post('announcement_message') ?? '');
-                $updateData['is_maintenance']       = !empty($this->input->post('is_maintenance'));
-                $updateData['maintenance_message']  = trim($this->input->post('maintenance_message') ?? '');
-                $updateData['force_update_title']   = trim($this->input->post('force_update_title') ?? '');
-                $updateData['force_update_message'] = trim($this->input->post('force_update_message') ?? '');
-
-                $res = SupabaseFeedService::updateAppSettings($updateData);
+                $res = SupabaseFeedService::patchAppSettings($patchData);
                 $this->session->set_flashdata($res['success'] ? 'success' : 'error', $res['message']);
                 redirect(admin_url("broadcast"));
                 return;
