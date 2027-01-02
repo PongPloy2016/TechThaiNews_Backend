@@ -849,8 +849,9 @@ input:checked + .custom-slider:before {
 
                             <!-- force_update_message -->
                             <div class="form-group-custom">
-                                <label for="force_update_message">รายละเอียดการอัปเดต</label>
-                                <textarea name="force_update_message" id="force_update_message" rows="3" class="form-control-custom"><?= htmlspecialchars($val('force_update_message', 'กรุณาอัปเดตเป็นเวอร์ชันล่าสุดเพื่อการใช้งานที่ราบรื่นและปลอดภัย')) ?></textarea>
+                                <label for="force_update_message">รายละเอียดการอัปเดต (รายการ "มีอะไรใหม่" ในหน้าต่างอัปเดต)</label>
+                                <textarea name="force_update_message" id="force_update_message" rows="5" class="form-control-custom" placeholder="- วิดีโอ: หน้าวิดีโอเต็มจอ ปัดซ้าย-ขวาดูคลิปข่าวจริง&#10;- ดีไซน์: ปรับโฉมหน้าแรกและแบนเนอร์ให้กระชับ&#10;- แก้ไข: แก้ปัญหาการเล่น YouTube และเพิ่มความเสถียร"><?= htmlspecialchars($val('force_update_message', 'กรุณาอัปเดตเป็นเวอร์ชันล่าสุดเพื่อการใช้งานที่ราบรื่นและปลอดภัย')) ?></textarea>
+                                <span class="help-text">พิมพ์บรรทัดละ 1 ข้อ (ขึ้นต้นด้วย <code>- วิดีโอ:</code>, <code>- ดีไซน์:</code>, <code>- AI:</code>, <code>- แก้ไข:</code> หรือ <code>- ใหม่:</code>) แอปจะจัดหมวดและไอคอนแสดงเป็นรายการ <strong>มีอะไรใหม่</strong> ในหน้าต่างอัปเดตให้อัตโนมัติ</span>
                             </div>
 
                             <!-- play_store_url -->
