@@ -96,17 +96,29 @@ jobs:
           FTP_USERNAME: ${{ secrets.FTP_USERNAME || 'uftxobuw' }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_PROTOCOL: ${{ secrets.FTP_PROTOCOL || 'ftp' }}
-          FTP_APP_ADS_PATH: ${{ secrets.FTP_APP_ADS_PATH || '/domains/pongploydev.xyz/public_html/app-ads.txt' }}
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR || '/domains/pongploydev.xyz/public_html/TechThaiNews/' }}
+          FTP_APP_ADS_PATH: ${{ secrets.FTP_APP_ADS_PATH || '' }}
         run: |
           if [ ! -f app-ads.txt ]; then
             echo "app-ads.txt not found, skipping."
             exit 0
           fi
+          TARGET_PATH="$FTP_APP_ADS_PATH"
+          if [ -z "$TARGET_PATH" ]; then
+            CLEAN_DIR="${FTP_SERVER_DIR%/}"
+            PARENT_DIR="$(dirname "$CLEAN_DIR")"
+            if [ "$PARENT_DIR" = "/" ] || [ "$PARENT_DIR" = "." ]; then
+              TARGET_PATH="/app-ads.txt"
+            else
+              TARGET_PATH="${PARENT_DIR}/app-ads.txt"
+            fi
+          fi
+          TARGET_PATH="/${TARGET_PATH#/}"
           EXTRA_FLAGS=""
           if [ "$FTP_PROTOCOL" = "ftps" ]; then
             EXTRA_FLAGS="--ssl-reqd -k"
           fi
           curl -fsS $EXTRA_FLAGS -T app-ads.txt \
             --user "${FTP_USERNAME}:${FTP_PASSWORD}" \
-            "ftp://${FTP_SERVER}${FTP_APP_ADS_PATH}"
-          echo "Published app-ads.txt to ${FTP_APP_ADS_PATH}"
+            "ftp://${FTP_SERVER}${TARGET_PATH}"
+          echo "Published app-ads.txt to domain root successfully."
