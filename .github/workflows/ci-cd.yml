@@ -89,3 +89,24 @@ jobs:
             application/cache/sessions/**
             uploads/**
             cookies.txt
+
+      - name: Publish app-ads.txt to domain root
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER || 'cloud.defaultserver.net' }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME || 'uftxobuw' }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PROTOCOL: ${{ secrets.FTP_PROTOCOL || 'ftp' }}
+          FTP_APP_ADS_PATH: ${{ secrets.FTP_APP_ADS_PATH || '/domains/pongploydev.xyz/public_html/app-ads.txt' }}
+        run: |
+          if [ ! -f app-ads.txt ]; then
+            echo "app-ads.txt not found, skipping."
+            exit 0
+          fi
+          EXTRA_FLAGS=""
+          if [ "$FTP_PROTOCOL" = "ftps" ]; then
+            EXTRA_FLAGS="--ssl-reqd -k"
+          fi
+          curl -fsS $EXTRA_FLAGS -T app-ads.txt \
+            --user "${FTP_USERNAME}:${FTP_PASSWORD}" \
+            "ftp://${FTP_SERVER}${FTP_APP_ADS_PATH}"
+          echo "Published app-ads.txt to ${FTP_APP_ADS_PATH}"
