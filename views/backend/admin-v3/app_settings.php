@@ -712,6 +712,28 @@ input:checked + .custom-slider:before {
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- app_open_ads_enabled -->
+                            <label class="switch-label-wrap" style="margin-top: 12px;">
+                                <div class="switch-info">
+                                    <h4>โฆษณาเปิดแอป (App Open Ads)</h4>
+                                    <p>แสดงเมื่อกลับเข้าแอปจากพื้นหลังหรือแตะเปิดข่าวจากแจ้งเตือน (ถูกกฎ Play Store / AdMob)</p>
+                                </div>
+                                <div class="custom-switch">
+                                    <input type="checkbox" name="app_open_ads_enabled" value="1" <?= $bool('app_open_ads_enabled', true) ? 'checked' : '' ?>>
+                                    <span class="custom-slider"></span>
+                                </div>
+                            </label>
+
+                            <!-- app_open_min_delay_sec -->
+                            <div class="form-group-custom">
+                                <label for="app_open_min_delay_sec">ระยะเวลาหน่วง App Open Ads (วินาที)</label>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <input type="number" name="app_open_min_delay_sec" id="app_open_min_delay_sec" class="form-control-custom" min="30" max="3600" step="15" value="<?= (int)$val('app_open_min_delay_sec', 180) ?>">
+                                    <span class="badge" style="background: #e2e8f0; color: #334155; padding: 8px 12px; font-weight: 700; border-radius: 10px;">วินาที</span>
+                                </div>
+                                <span class="help-text">แนะนำ 180 วินาที (3 นาที) เพื่อไม่ให้รบกวนเมื่อสลับแอปบ่อย</span>
+                            </div>
                         </div>
                     </div>
 
@@ -736,6 +758,13 @@ input:checked + .custom-slider:before {
                                 <label for="admob_interstitial_id_android">AdMob Interstitial Unit ID (Android)</label>
                                 <input type="text" name="admob_interstitial_id_android" id="admob_interstitial_id_android" class="form-control-custom" placeholder="ca-app-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy" value="<?= htmlspecialchars($val('admob_interstitial_id_android')) ?>">
                                 <span class="help-text">ตัวอย่าง Test ID: <code>ca-app-pub-3940256099942544/1033173712</code></span>
+                            </div>
+
+                            <!-- admob_app_open_id_android -->
+                            <div class="form-group-custom">
+                                <label for="admob_app_open_id_android">AdMob App Open Unit ID (Android)</label>
+                                <input type="text" name="admob_app_open_id_android" id="admob_app_open_id_android" class="form-control-custom" placeholder="ca-app-pub-4252101594093237/zzzzzzzzzz" value="<?= htmlspecialchars($val('admob_app_open_id_android')) ?>">
+                                <span class="help-text">ต้องสร้างหน่วยโฆษณาแบบ <strong>App Open</strong> ใน AdMob Console (ห้ามใช้ซ้ำกับ Banner/Interstitial) • Test ID: <code>ca-app-pub-3940256099942544/9257395921</code></span>
                             </div>
 
                             <div style="background: #fefce8; border: 1px solid #fef08a; border-radius: 12px; padding: 16px; margin-top: 15px;">
@@ -1212,8 +1241,11 @@ create table public.app_settings (
   interstitial_ads_enabled boolean not null default false,
   interstitial_interval_clicks integer not null default 4,
   interstitial_min_delay_sec integer not null default 60,
+  app_open_ads_enabled boolean not null default true,
+  app_open_min_delay_sec integer not null default 180,
   admob_banner_id_android text null,
   admob_interstitial_id_android text null,
+  admob_app_open_id_android text null,
   min_supported_version text not null default '1.0.0'::text,
   latest_version text not null default '1.0.0'::text,
   force_update_title text null default 'มีเวอร์ชันใหม่พร้อมใช้งาน'::text,

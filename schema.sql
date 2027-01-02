@@ -212,8 +212,11 @@ CREATE TABLE IF NOT EXISTS public.app_settings (
     interstitial_ads_enabled BOOLEAN NOT NULL DEFAULT false,
     interstitial_interval_clicks INTEGER NOT NULL DEFAULT 4,
     interstitial_min_delay_sec INTEGER NOT NULL DEFAULT 60,
+    app_open_ads_enabled BOOLEAN NOT NULL DEFAULT true,
+    app_open_min_delay_sec INTEGER NOT NULL DEFAULT 180,
     admob_banner_id_android TEXT,
     admob_interstitial_id_android TEXT,
+    admob_app_open_id_android TEXT,
 
     -- Versions & Maintenance
     min_supported_version TEXT NOT NULL DEFAULT '1.0.0',

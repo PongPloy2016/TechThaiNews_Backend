@@ -735,8 +735,11 @@ class SupabaseFeedService {
             'interstitial_ads_enabled' => true,
             'interstitial_interval_clicks' => 4,
             'interstitial_min_delay_sec' => 60,
+            'app_open_ads_enabled' => true,
+            'app_open_min_delay_sec' => 180,
             'admob_banner_id_android' => 'ca-app-pub-4252101594093237/5342640132',
             'admob_interstitial_id_android' => 'ca-app-pub-4252101594093237/7473979454',
+            'admob_app_open_id_android' => '',
             'min_supported_version' => '1.0.0',
             'latest_version' => '1.0.0',
             'force_update_title' => 'มีเวอร์ชันใหม่พร้อมใช้งาน',
@@ -776,11 +779,13 @@ class SupabaseFeedService {
     public static function updateAppSettings($input) {
         $booleanFields = [
             'is_ai_enabled', 'ads_enabled', 'banner_ads_enabled', 'interstitial_ads_enabled',
+            'app_open_ads_enabled',
             'is_maintenance', 'announcement_active', 'breaking_news_active', 'data_saver_default',
             'cloud_sync_enabled'
         ];
         $integerFields = [
             'ai_max_tokens', 'interstitial_interval_clicks', 'interstitial_min_delay_sec',
+            'app_open_min_delay_sec',
             'cache_ttl_minutes', 'related_news_limit'
         ];
         $numericFields = [
@@ -801,6 +806,7 @@ class SupabaseFeedService {
             'ai_max_tokens' => 400,
             'interstitial_interval_clicks' => 4,
             'interstitial_min_delay_sec' => 60,
+            'app_open_min_delay_sec' => 180,
             'cache_ttl_minutes' => 15,
             'related_news_limit' => 10,
             'tts_default_rate' => 0.95
@@ -811,7 +817,8 @@ class SupabaseFeedService {
             'is_ai_enabled', 'ai_model_name', 'ai_max_tokens', 'tts_default_rate',
             'ads_enabled', 'banner_ads_enabled', 'interstitial_ads_enabled',
             'interstitial_interval_clicks', 'interstitial_min_delay_sec',
-            'admob_banner_id_android', 'admob_interstitial_id_android',
+            'app_open_ads_enabled', 'app_open_min_delay_sec',
+            'admob_banner_id_android', 'admob_interstitial_id_android', 'admob_app_open_id_android',
             'min_supported_version', 'latest_version', 'force_update_title', 'force_update_message',
             'is_maintenance', 'maintenance_message',
             'privacy_policy_url', 'terms_url', 'support_email', 'play_store_url',
@@ -848,6 +855,23 @@ class SupabaseFeedService {
 
         // Update via PATCH
         $res = self::request('app_settings?id=eq.default', 'PATCH', $payload);
+
+        // Backward-compatibility guard: if Supabase schema hasn't added App Open columns yet, retry without them
+        $optionalAppOpenCols = ['app_open_ads_enabled', 'app_open_min_delay_sec', 'admob_app_open_id_android'];
+        $resErrText = is_array($res['data']) ? (string)($res['data']['message'] ?? '') : '';
+        if ($res['code'] === 400 && strpos($resErrText, 'app_open') !== false) {
+            foreach ($optionalAppOpenCols as $col) {
+                unset($payload[$col]);
+            }
+            $res = self::request('app_settings?id=eq.default', 'PATCH', $payload);
+            if ($res['code'] >= 200 && $res['code'] < 300) {
+                return [
+                    'success' => true,
+                    'message' => 'บันทึกการตั้งค่าเดิมสำเร็จแล้ว (กรุณารัน SQL เพิ่มคอลัมน์ App Open Ads ใน Supabase เพื่อเปิดใช้งานช่อง App Open Ad)',
+                    'data'    => $res['data']
+                ];
+            }
+        }
 
         if ($res['code'] >= 200 && $res['code'] < 300) {
             return [
@@ -890,12 +914,14 @@ class SupabaseFeedService {
     public static function patchAppSettings(array $input) {
         $booleanFields = [
             'is_ai_enabled', 'ads_enabled', 'banner_ads_enabled', 'interstitial_ads_enabled',
+            'app_open_ads_enabled',
             'is_maintenance', 'announcement_active', 'breaking_news_active', 'data_saver_default',
             'cloud_sync_enabled', 'clear_bookmarks_enabled',
             'home_customizer_enabled', 'home_ticker_enabled', 'home_hero_enabled', 'home_quick_nav_enabled'
         ];
         $integerFields = [
             'ai_max_tokens', 'interstitial_interval_clicks', 'interstitial_min_delay_sec',
+            'app_open_min_delay_sec',
             'cache_ttl_minutes', 'related_news_limit'
         ];
         $numericFields = [
@@ -905,7 +931,8 @@ class SupabaseFeedService {
             'is_ai_enabled', 'ai_model_name', 'ai_max_tokens', 'tts_default_rate',
             'ads_enabled', 'banner_ads_enabled', 'interstitial_ads_enabled',
             'interstitial_interval_clicks', 'interstitial_min_delay_sec',
-            'admob_banner_id_android', 'admob_interstitial_id_android',
+            'app_open_ads_enabled', 'app_open_min_delay_sec',
+            'admob_banner_id_android', 'admob_interstitial_id_android', 'admob_app_open_id_android',
             'min_supported_version', 'latest_version', 'force_update_title', 'force_update_message',
             'is_maintenance', 'maintenance_message',
             'privacy_policy_url', 'terms_url', 'support_email', 'play_store_url',
